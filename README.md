@@ -2,7 +2,7 @@
 
 Double-entry accounting and finance for any Laravel application, in many currencies. Your application keeps its own models and screens. It tells the package what happened, and the package keeps the books.
 
-This guide covers installing the package and linking it to your application. The full documentation, with every feature, method and error, is in the [docs](docs/index.html) folder: open `docs/index.html` in a browser. The package has not reached version 1.0, so method names can still change.
+This guide covers installing the package and linking it to your application. The [full documentation](https://mohamedmoussasoli.github.io/laravel-accounting-engine/) covers every feature, method and error. It is also in the `docs` folder. The package has not reached version 1.0, so method names can still change.
 
 > Have an accountant review the chart of accounts, the tax rates and the posting rules before you use them for real books.
 
@@ -18,6 +18,7 @@ This guide covers installing the package and linking it to your application. The
 - [Extend it](#extend-it)
 - [When something is refused](#when-something-is-refused)
 - [Update the package](#update-the-package)
+- [License](#license)
 
 ## Requirements
 
@@ -25,16 +26,18 @@ This guide covers installing the package and linking it to your application. The
 - Laravel 12 or 13
 - MySQL, PostgreSQL or SQLite
 
+If several processes write to one SQLite file, set `'transaction_mode' => 'IMMEDIATE'` on its connection. Otherwise two writers at the same moment can get "database is locked". Laravel uses this setting from PHP 8.4 on.
+
 ## Install
 
-The package is not on Packagist yet. Copy it to `packages/laravel-accounting-engine` in your application, then tell Composer where it is:
+The package is not on Packagist yet, so tell Composer where it is:
 
 ```bash
-composer config repositories.accounting path packages/laravel-accounting-engine
+composer config repositories.accounting vcs https://github.com/mohamedmoussasoli/laravel-accounting-engine.git
 ```
 
 ```bash
-composer require mohamedmoussasoli/laravel-accounting-engine:@dev
+composer require mohamedmoussasoli/laravel-accounting-engine:dev-main
 ```
 
 Publish the config:
@@ -461,3 +464,7 @@ php artisan migrate
 ```
 
 If you published the config, compare it with the one in the package after an update. Laravel only adds missing keys at the top level, so a new key inside `reports` or `finance` does not reach your copy by itself.
+
+## License
+
+The package is open source under the [MIT license](LICENSE).

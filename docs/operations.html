@@ -138,7 +138,7 @@ Schedule::command(<span class="t-s">'accounting:verify'</span>)
 <figure class="code"><pre><code class="bash">composer update mohamedmoussasoli/laravel-accounting-engine</code></pre></figure>
 <figure class="code"><pre><code class="bash">php artisan migrate</code></pre></figure>
 <p>Then run <code>accounting:verify</code> and your own tests. If you published the config, compare it with the one in the package. Laravel adds missing keys only at the top level, so a new key inside <code>reports</code> or <code>finance</code> does not reach your copy by itself.</p>
-<p>Before version 1.0, method names can change between versions. Pin the version you tested in <code>composer.json</code>.</p>
+<p>Before version 1.0, method names can change between versions. Keep <code>composer.lock</code> in Git, so that every server gets the commit you tested.</p>
 <nav class="pager" aria-label="Previous and next page"><a href="reports.html"><small>Previous</small>Reports</a><a href="extending.html"><small>Next</small>Extend it</a></nav>
 </main>
 </body>

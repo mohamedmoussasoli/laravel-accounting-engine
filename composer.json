@@ -2,7 +2,7 @@
     "name": "mohamedmoussasoli/laravel-accounting-engine",
     "description": "A project-agnostic, multi-currency double-entry accounting and finance engine for Laravel.",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "keywords": ["laravel", "accounting", "finance", "ledger", "multi-currency", "double-entry"],
     "require": {
         "php": "^8.3",

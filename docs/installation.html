@@ -87,13 +87,16 @@
 <li>Laravel 12 or 13</li>
 <li>MySQL, PostgreSQL or SQLite</li>
 </ul>
+<p>If several processes write to one SQLite file, set <code>'transaction_mode' =&gt; 'IMMEDIATE'</code> on its connection. Otherwise two writers at the same moment can get "database is locked". Laravel uses this setting from PHP 8.4 on.</p>
 <p>Its tables and yours must be in the same database connection, the default one. That is what lets your change and its entry be saved together or not at all.</p>
 <h2 id="add-the-package">Add the package<a class="anchor" href="#add-the-package" aria-label="Link to this section">#</a></h2>
-<p>It is not on Packagist yet. Copy it to <code>packages/laravel-accounting-engine</code> in your application and tell Composer where it is:</p>
+<p>It is not on Packagist yet, so tell Composer where it is:</p>
+<figure class="code"><pre><code class="bash">composer config repositories.accounting vcs https://github.com/mohamedmoussasoli/laravel-accounting-engine.git</code></pre></figure>
+<figure class="code"><pre><code class="bash">composer require mohamedmoussasoli/laravel-accounting-engine:dev-main</code></pre></figure>
+<p>There are no numbered versions yet. <code>dev-main</code> is the newest state, and <code>composer.lock</code> keeps the exact commit you installed until you update.</p>
+<p>To change the package while you use it, copy it to <code>packages/laravel-accounting-engine</code> in your application instead:</p>
 <figure class="code"><pre><code class="bash">composer config repositories.accounting path packages/laravel-accounting-engine</code></pre></figure>
 <figure class="code"><pre><code class="bash">composer require mohamedmoussasoli/laravel-accounting-engine:@dev</code></pre></figure>
-<p>If the package is in a Git repository of its own, use that instead of the copy. The address below is an example:</p>
-<figure class="code"><pre><code class="bash">composer config repositories.accounting vcs git@github.com:your-company/laravel-accounting-engine.git</code></pre></figure>
 <p>Laravel finds the service provider and the <code>Accounting</code> facade by itself.</p>
 <h2 id="choose-the-table-prefix">Choose the table prefix<a class="anchor" href="#choose-the-table-prefix" aria-label="Link to this section">#</a></h2>
 <figure class="code"><pre><code class="bash">php artisan vendor:publish --tag=accounting-config</code></pre></figure>

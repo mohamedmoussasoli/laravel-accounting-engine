@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MohamedMoussaSoli\Accounting\Tests\Support;
 
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Connection;
 use MohamedMoussaSoli\Accounting\EntityAccounting;
 use MohamedMoussaSoli\Accounting\Facades\Accounting;
 
@@ -17,6 +18,7 @@ final class Books
     {
         $driver = getenv('DB_CONNECTION') ?: 'sqlite';
 
+        Connection::resolverFor('sqlite', fn (mixed ...$arguments): ImmediateSqliteConnection => new ImmediateSqliteConnection(...$arguments));
         $config->set('database.default', 'testing');
         $config->set('database.connections.testing', $driver === 'sqlite' ? [
             'driver' => 'sqlite',
