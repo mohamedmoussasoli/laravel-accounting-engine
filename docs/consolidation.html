@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consolidation | Laravel Accounting Engine</title>
+<meta name="description" content="The statements of a group of companies as if they were one, also when they keep their books in different currencies.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html" aria-current=page>Consolidation</a>
+<ul>
+<li><a href="#say-who-belongs-to-the-group">Say who belongs to the group</a></li>
+<li><a href="#the-statements">The statements</a></li>
+<li><a href="#what-the-companies-owe-each-other">What the companies owe each other</a></li>
+<li><a href="#other-charts-and-currencies">Other charts and currencies</a></li>
+</ul>
+</li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Consolidation</h1>
+<p class="lead">The statements of a group of companies as if they were one, also when they keep their books in different currencies.</p>
+<p>Each company keeps its own <a href="companies.html">books</a>. Nothing is posted for the group: its statements are worked out from the books each time.</p>
+<h2 id="say-who-belongs-to-the-group">Say who belongs to the group<a class="anchor" href="#say-who-belongs-to-the-group" aria-label="Link to this section">#</a></h2>
+<p>Enable it in the books of the parent, and add each company with the day, the price and the share:</p>
+<figure class="code"><pre><code class="php"><span class="t-c">// Acme bought 80% of Nile Foods for 45,000</span>
+<span class="t-v">$books</span>-&gt;features()-&gt;enable(<span class="t-s">'consolidation'</span>);
+
+<span class="t-v">$books</span>-&gt;consolidation()-&gt;include(
+    <span class="t-s">'NILE'</span>,
+    acquiredOn: <span class="t-s">'2027-01-01'</span>,
+    cost: Money::of(<span class="t-s">'45000'</span>, <span class="t-s">'EGP'</span>),
+    percent: <span class="t-s">'80'</span>,
+);</code></pre></figure>
+<p>The price must be on the role <code>investments_in_subsidiaries</code> in the books of the parent. What the company owned at the end of that day is what the group paid for. What it earns afterwards is profit of the group.</p>
+<p>Call <code>include()</code> again to correct something. The share of a company is one number for the whole time. Buying more later is not covered.</p>
+<h2 id="the-statements">The statements<a class="anchor" href="#the-statements" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$group</span> = <span class="t-v">$books</span>-&gt;consolidation()-&gt;report(<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$group</span>-&gt;incomeStatement-&gt;netProfit-&gt;amount(); <span class="t-c">// "30000.00"</span>
+<span class="t-v">$group</span>-&gt;othersProfit-&gt;amount(); <span class="t-c">// "2000.00"</span>
+<span class="t-v">$group</span>-&gt;groupProfit()-&gt;amount(); <span class="t-c">// "28000.00"</span>
+<span class="t-v">$group</span>-&gt;balanceSheet-&gt;isBalanced(); <span class="t-c">// true</span></code></pre></figure>
+<ul>
+<li><strong>Goodwill</strong> is what was paid above the value of the share. Here 45,000 for 80% of 50,000 makes 5,000.</li>
+<li><strong>Other owners</strong> have their part of the profit and of the equity on lines of their own.</li>
+<li><code>$group-&gt;rows</code> is the worksheet: every account, with the amount of each company, what was eliminated, and the total. <code>toCsv()</code> writes it to a file.</li>
+</ul>
+<h2 id="what-the-companies-owe-each-other">What the companies owe each other<a class="anchor" href="#what-the-companies-owe-each-other" aria-label="Link to this section">#</a></h2>
+<p>Post sales and debts between companies of the group on the roles <code>intercompany_receivable</code>, <code>intercompany_payable</code>, <code>intercompany_revenue</code> and <code>intercompany_expenses</code>. They are taken out of the statements as far as both sides agree. What they do not agree on stays visible in <code>$group-&gt;unmatched</code>, so that somebody looks at it.</p>
+<p>Profit in goods that one company still has from another is not found automatically. Enter it in the books of a separate entity, and add that with <code>eliminateWith()</code>.</p>
+<h2 id="other-charts-and-currencies">Other charts and currencies<a class="anchor" href="#other-charts-and-currencies" aria-label="Link to this section">#</a></h2>
+<p>Accounts are matched by code. When a company uses other codes, say which is which: <code>accounts: ['4000-A' =&gt; '4101']</code>, with its own code first.</p>
+<p>A company with another currency is translated into that of the parent. Its balance sheet uses the rate of the last day, its profit the average of each month, and the difference goes to <code>translation_reserve</code>. Store the average rates with their type, dated on the last day of each month:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rates()-&gt;set(<span class="t-s">'USD'</span>, <span class="t-s">'EGP'</span>, <span class="t-s">'50.40'</span>, <span class="t-s">'2027-01-31'</span>, type: <span class="t-s">'average'</span>);</code></pre></figure>
+<p>The types are <a href="configuration.html#consolidation"><code>consolidation.closing_rate</code> and <code>average_rate</code></a> in the config. A missing rate is an error, never a guess.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="budgets.html"><small>Previous</small>Budgets</a><a href="reports.html"><small>Next</small>Reports</a></nav>
+</main>
+</body>
+</html>

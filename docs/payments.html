@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments | Laravel Accounting Engine</title>
+<meta name="description" content="Money from customers and to suppliers, and exactly what it settles. Works for your own documents and for those of the package.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html" aria-current=page>Payments</a>
+<ul>
+<li><a href="#receive-a-payment">Receive a payment</a></li>
+<li><a href="#money-that-never-reaches-the-bank">Money that never reaches the bank</a></li>
+<li><a href="#undo-a-payment">Undo a payment</a></li>
+<li><a href="#refunds">Refunds</a></li>
+<li><a href="#what-is-open">What is open</a></li>
+<li><a href="#statements-and-aging">Statements and aging</a></li>
+</ul>
+</li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Payments</h1>
+<p class="lead">Money from customers and to suppliers, and exactly what it settles. Works for your own documents and for those of the package.</p>
+<h2 id="receive-a-payment">Receive a payment<a class="anchor" href="#receive-a-payment" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$payment</span> = <span class="t-v">$books</span>-&gt;payments()
+    -&gt;receive(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'1000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-01-20'</span>)
+    -&gt;through(<span class="t-s">'main_bank'</span>)
+    -&gt;against(<span class="t-v">$invoice</span>)
+    -&gt;reference(<span class="t-s">'TRX-8841'</span>)
+    -&gt;post();
+
+<span class="t-v">$payment</span>-&gt;number; <span class="t-c">// "RCT-2027-000001"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>1,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>1,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>against()</code> takes a document of the package, a model of yours that was recorded, a journal entry, or an open item. <code>through()</code> is a role or an account. <code>pay($supplier, ...)</code> does the same the other way round.</p>
+<h3 id="which-invoices-it-settles">Which invoices it settles<a class="anchor" href="#which-invoices-it-settles" aria-label="Link to this section">#</a></h3>
+<figure class="code"><pre><code class="php"><span class="t-c">// $receipt is what receive() returned, before post()</span>
+<span class="t-v">$receipt</span>-&gt;against(<span class="t-v">$invoice</span>);                             <span class="t-c">// as much as is open</span>
+<span class="t-v">$receipt</span>-&gt;against(<span class="t-v">$invoice</span>, Money::of(<span class="t-s">'300'</span>, <span class="t-s">'EGP'</span>));    <span class="t-c">// a part</span>
+<span class="t-v">$receipt</span>-&gt;against(<span class="t-v">$first</span>)-&gt;against(<span class="t-v">$second</span>);             <span class="t-c">// several, in this order</span>
+<span class="t-v">$receipt</span>-&gt;settleOldest();                                <span class="t-c">// the oldest first</span></code></pre></figure>
+<p>What is left over becomes an advance. Without any of these, the whole payment is an advance:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;payments()
+    -&gt;receive(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'500'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-01-22'</span>)
+    -&gt;through(<span class="t-s">'main_cash'</span>)
+    -&gt;settleOldest()
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>400 was open, 100 is an advance</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td>500.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>400.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2120</span>Advances from customers</th><td></td><td>100.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h3 id="use-an-advance">Use an advance<a class="anchor" href="#use-an-advance" aria-label="Link to this section">#</a></h3>
+<p>The next invoice does not take the advance by itself. Settle the two:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Enums\Side;
+
+<span class="t-v">$open</span> = <span class="t-v">$books</span>-&gt;openItems()-&gt;behind(<span class="t-v">$third</span>)-&gt;first();
+<span class="t-v">$advance</span> = <span class="t-v">$books</span>-&gt;openItems()-&gt;of(<span class="t-v">$customer</span>, Side::Credit)-&gt;first();
+
+<span class="t-v">$books</span>-&gt;openItems()-&gt;settle(<span class="t-v">$open</span>, <span class="t-v">$advance</span>, on: <span class="t-s">'2027-01-25'</span>);
+
+<span class="t-v">$open</span>-&gt;refresh()-&gt;openMoney()-&gt;amount(); <span class="t-c">// "150.00"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The advance moves to the invoice</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">2120</span>Advances from customers</th><td>100.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>100.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h2 id="money-that-never-reaches-the-bank">Money that never reaches the bank<a class="anchor" href="#money-that-never-reaches-the-bank" aria-label="Link to this section">#</a></h2>
+<p>Charges, discounts and withheld taxes settle the invoice too. Deduct them:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;payments()
+    -&gt;receive(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'145'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;deduct(<span class="t-s">'sales_discounts'</span>, Money::of(<span class="t-s">'5'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-01-28'</span>)
+    -&gt;through(<span class="t-s">'main_bank'</span>)
+    -&gt;against(<span class="t-v">$third</span>)
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>145 arrives, 150 is settled</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>145.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">4191</span>Sales discounts</th><td>5.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>150.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h3 id="withholding-tax">Withholding tax<a class="anchor" href="#withholding-tax" aria-label="Link to this section">#</a></h3>
+<p>When you pay a supplier, you may have to keep a part back for the tax office:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$withheld</span> = <span class="t-v">$books</span>-&gt;taxes()-&gt;withheld(<span class="t-s">'WHT'</span>, <span class="t-v">$bill</span>-&gt;netMoney(), <span class="t-s">'2027-01-30'</span>);
+
+<span class="t-v">$books</span>-&gt;payments()
+    -&gt;pay(<span class="t-v">$supplier</span>, <span class="t-v">$bill</span>-&gt;totalMoney()-&gt;minus(<span class="t-v">$withheld</span>))
+    -&gt;deduct(<span class="t-s">'withholding_payable'</span>, <span class="t-v">$withheld</span>)
+    -&gt;on(<span class="t-s">'2027-01-30'</span>)
+    -&gt;through(<span class="t-s">'main_bank'</span>)
+    -&gt;against(<span class="t-v">$bill</span>)
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">2101</span>Accounts payable</th><td>1,140.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>1,130.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2210</span>Withholding tax payable</th><td></td><td>10.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>When a customer keeps tax back from you, deduct it on <code>withholding_receivable</code>.</p>
+<h2 id="undo-a-payment">Undo a payment<a class="anchor" href="#undo-a-payment" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;payments()-&gt;void(<span class="t-v">$payment</span>, on: <span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$payment</span>-&gt;refresh()-&gt;isVoided(); <span class="t-c">// true</span>
+<span class="t-v">$books</span>-&gt;openItems()-&gt;behind(<span class="t-v">$invoice</span>)-&gt;first()-&gt;openMoney()-&gt;amount(); <span class="t-c">// "1000.00"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>1,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>1,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>The invoice is open again. A payment made by cheque ends with <a href="treasury.html#cheques">its cheque</a> instead.</p>
+<h2 id="refunds">Refunds<a class="anchor" href="#refunds" aria-label="Link to this section">#</a></h2>
+<p><code>refundTo($customer, ...)</code> gives back an advance or a credit note, and <code>refundFrom($supplier, ...)</code> is money that a supplier gives back. A refund must settle something, so it cannot be more than there is:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;payments()
+    -&gt;refundTo(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'60'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-02-02'</span>)
+    -&gt;through(<span class="t-s">'main_cash'</span>)
+    -&gt;against(<span class="t-v">$note</span>)
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>60.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td></td><td>60.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h2 id="what-is-open">What is open<a class="anchor" href="#what-is-open" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-k">foreach</span> (<span class="t-v">$books</span>-&gt;openItems()-&gt;of(<span class="t-v">$customer</span>) <span class="t-k">as</span> <span class="t-v">$item</span>) {
+    <span class="t-v">$item</span>-&gt;openMoney();      <span class="t-c">// Money, what is still open</span>
+    <span class="t-v">$item</span>-&gt;due_on;           <span class="t-c">// when it should be paid</span>
+    <span class="t-v">$item</span>-&gt;reference;        <span class="t-c">// the number people know it by</span>
+}</code></pre></figure>
+<p>They come first due first. Pass a side, a currency or an account to see only a part.</p>
+<p><code>settle($one, $other)</code> matches two items of the same party, and <code>undo($settlement)</code> opens them again.</p>
+<h2 id="statements-and-aging">Statements and aging<a class="anchor" href="#statements-and-aging" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$statement</span> = <span class="t-v">$books</span>-&gt;parties()-&gt;statement(<span class="t-v">$customer</span>, <span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>);
+<span class="t-v">$statement</span>-&gt;closing-&gt;amount(); <span class="t-c">// "1000.00"</span>
+
+<span class="t-v">$aging</span> = <span class="t-v">$books</span>-&gt;parties()-&gt;receivablesAging(<span class="t-s">'2027-03-15'</span>);
+<span class="t-v">$aging</span>-&gt;labels(); <span class="t-c">// ["not_due","1-30","31-60","61-90","91+"]</span>
+<span class="t-v">$aging</span>-&gt;total()-&gt;amount(); <span class="t-c">// "1000.00"</span></code></pre></figure>
+<p>A statement shows everything between you and one party, as customer and as supplier. A positive balance is what the party owes. Aging shows what is overdue and for how long, one row for each party. Choose your own limits with <code>days: [15, 45]</code>, and one currency with <code>currency: 'USD'</code>. <code>payablesAging()</code> is what you owe.</p>
+<p>Payments in another currency are explained under <a href="currencies.html#an-invoice-in-dollars-from-start-to-end">Currencies</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="invoices.html"><small>Previous</small>Invoices, bills, taxes</a><a href="treasury.html"><small>Next</small>Cash, banks, cheques</a></nav>
+</main>
+</body>
+</html>

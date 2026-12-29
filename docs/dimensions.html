@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cost centers, branches and projects | Laravel Accounting Engine</title>
+<meta name="description" content="A dimension analyses the same accounts in another way: which branch, which project, which product line.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html" aria-current=page>Dimensions</a>
+<ul>
+<li><a href="#create-one">Create one</a></li>
+<li><a href="#use-it">Use it</a></li>
+<li><a href="#make-it-required">Make it required</a></li>
+<li><a href="#reports">Reports</a></li>
+</ul>
+</li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Cost centers, branches and projects</h1>
+<p class="lead">A dimension analyses the same accounts in another way: which branch, which project, which product line.</p>
+<p>Use a dimension instead of an account per branch. "Rent Cairo" and "Rent Alexandria" as two accounts double the chart with every branch. One rent account and a branch on each line gives you both views.</p>
+<h2 id="create-one">Create one<a class="anchor" href="#create-one" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$dimensions</span> = <span class="t-v">$books</span>-&gt;dimensions();
+
+<span class="t-v">$dimensions</span>-&gt;create(<span class="t-s">'cost_center'</span>, <span class="t-s">'Cost center'</span>);
+<span class="t-v">$dimensions</span>-&gt;addValue(<span class="t-s">'cost_center'</span>, <span class="t-s">'EGYPT'</span>, <span class="t-s">'Egypt'</span>, group: <span class="t-k">true</span>);
+<span class="t-v">$dimensions</span>-&gt;addValue(<span class="t-s">'cost_center'</span>, <span class="t-s">'CAIRO'</span>, <span class="t-s">'Cairo'</span>, parent: <span class="t-s">'EGYPT'</span>);
+<span class="t-v">$dimensions</span>-&gt;addValue(<span class="t-s">'cost_center'</span>, <span class="t-s">'ALEX'</span>, <span class="t-s">'Alexandria'</span>, parent: <span class="t-s">'EGYPT'</span>);
+
+<span class="t-v">$dimensions</span>-&gt;create(<span class="t-s">'project'</span>, <span class="t-s">'Project'</span>);
+<span class="t-v">$dimensions</span>-&gt;addValue(<span class="t-s">'project'</span>, <span class="t-s">'P-10'</span>, <span class="t-s">'New warehouse'</span>);</code></pre></figure>
+<p>You can have as many dimensions as you like, and use several on one line. The code is yours: when your branches have a table of their own, use their code or key, and add the value when a branch is created.</p>
+<p><code>updateValue()</code> renames or deactivates a value, and <code>deleteValue()</code> removes one that was never used.</p>
+<h2 id="use-it">Use it<a class="anchor" href="#use-it" aria-label="Link to this section">#</a></h2>
+<p>In a document of yours, with <code>-&gt;dimension('cost_center', 'CAIRO')</code> in <a href="your-documents.html#what-you-can-say-about-it"><code>toPosting()</code></a>. In an entry, on the line:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-01-05'</span>)
+    -&gt;memo(<span class="t-s">'Sales in Cairo'</span>)
+    -&gt;debit(<span class="t-s">'main_cash'</span>, Money::of(<span class="t-s">'1000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'sales_revenue'</span>, Money::of(<span class="t-s">'1000'</span>, <span class="t-s">'EGP'</span>), dimensions: [<span class="t-s">'cost_center'</span> =&gt; <span class="t-s">'CAIRO'</span>])
+    -&gt;post();</code></pre></figure>
+<h3 id="share-one-amount">Share one amount<a class="anchor" href="#share-one-amount" aria-label="Link to this section">#</a></h3>
+<p>Give parts instead of one value. They do not need to add up to 100:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-01-10'</span>)
+    -&gt;memo(<span class="t-s">'Rent of the head office'</span>)
+    -&gt;debit(<span class="t-s">'rent_expense'</span>, Money::of(<span class="t-s">'1000'</span>, <span class="t-s">'EGP'</span>), dimensions: [<span class="t-s">'cost_center'</span> =&gt; [<span class="t-s">'CAIRO'</span> =&gt; 60, <span class="t-s">'ALEX'</span> =&gt; 40]])
+    -&gt;credit(<span class="t-s">'main_cash'</span>, Money::of(<span class="t-s">'1000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();</code></pre></figure>
+<p>Nothing is lost in rounding: the shares always add up to the amount. When costs are collected first and shared at the end of the month, use <a href="recurring.html#shared-costs">allocations</a>.</p>
+<h2 id="make-it-required">Make it required<a class="anchor" href="#make-it-required" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;dimensions()-&gt;require(<span class="t-s">'5210'</span>, <span class="t-s">'cost_center'</span>);</code></pre></figure>
+<p>From now on, a line on this account without a cost center is refused with <code>DimensionRequired</code>. <code>makeOptional()</code> takes it back. Require it on expense and revenue accounts early, or the reports of the first months will have a large "unassigned" row.</p>
+<h2 id="reports">Reports<a class="anchor" href="#reports" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$summary</span> = <span class="t-v">$books</span>-&gt;reports()-&gt;dimensionSummary(<span class="t-s">'cost_center'</span>, <span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$cairo</span> = <span class="t-v">$summary</span>-&gt;row(<span class="t-s">'CAIRO'</span>)-&gt;amounts();
+<span class="t-v">$cairo</span>[<span class="t-s">'revenue'</span>]-&gt;amount(); <span class="t-c">// "1000.00"</span>
+<span class="t-v">$cairo</span>[<span class="t-s">'expense'</span>]-&gt;amount(); <span class="t-c">// "600.00"</span>
+<span class="t-v">$cairo</span>[<span class="t-s">'profit'</span>]-&gt;amount(); <span class="t-c">// "400.00"</span></code></pre></figure>
+<p>A group such as <code>EGYPT</code> includes everything below it. What was posted without a value is a row of its own, so the total is always the profit of the company.</p>
+<p>The complete income statement of one branch:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$statement</span> = <span class="t-v">$books</span>-&gt;incomeStatement(<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>, [<span class="t-s">'cost_center'</span>, <span class="t-s">'CAIRO'</span>]);
+<span class="t-v">$statement</span>-&gt;netProfit-&gt;amount(); <span class="t-c">// "400.00"</span></code></pre></figure>
+<p><a href="budgets.html">Budgets</a> can be set by cost center too.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="entries.html"><small>Previous</small>Journal entries</a><a href="currencies.html"><small>Next</small>Currencies</a></nav>
+</main>
+</body>
+</html>

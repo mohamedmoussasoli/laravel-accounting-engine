@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concepts | Laravel Accounting Engine</title>
+<meta name="description" content="The ten ideas that everything else is built on. Read this page once, and the others are mostly names and options.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html" aria-current=page>Concepts</a>
+<ul>
+<li><a href="#double-entry">Double entry</a></li>
+<li><a href="#entity-the-company">Entity: the company</a></li>
+<li><a href="#accounts-and-roles">Accounts and roles</a></li>
+<li><a href="#parties-and-control-accounts">Parties and control accounts</a></li>
+<li><a href="#open-items">Open items</a></li>
+<li><a href="#money">Money</a></li>
+<li><a href="#periods">Periods</a></li>
+<li><a href="#posted-entries-never-change">Posted entries never change</a></li>
+<li><a href="#doing-it-twice-is-safe">Doing it twice is safe</a></li>
+<li><a href="#features">Features</a></li>
+</ul>
+</li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Concepts</h1>
+<p class="lead">The ten ideas that everything else is built on. Read this page once, and the others are mostly names and options.</p>
+<h2 id="double-entry">Double entry<a class="anchor" href="#double-entry" aria-label="Link to this section">#</a></h2>
+<p>Every event is an entry with at least two lines, and its debits equal its credits. Assets and expenses grow on the debit side. Liabilities, equity and revenue grow on the credit side. An entry that does not balance is refused with <code>UnbalancedEntry</code>.</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span> = Accounting::<span class="t-k">for</span>(<span class="t-s">'ACME'</span>);
+
+<span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-01-05'</span>)
+    -&gt;memo(<span class="t-s">'Office rent'</span>)
+    -&gt;debit(<span class="t-s">'rent_expense'</span>, Money::of(<span class="t-s">'3000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'main_cash'</span>, Money::of(<span class="t-s">'3000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Office rent</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5210</span>Rent</th><td>3,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td></td><td>3,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h2 id="entity-the-company">Entity: the company<a class="anchor" href="#entity-the-company" aria-label="Link to this section">#</a></h2>
+<p>An entity is one company with its own chart of accounts, currency, fiscal years, numbers and settings. Nothing is shared between entities except the exchange rates you mark as shared.</p>
+<div class="table"><table><thead><tr><th scope="col">Call</th><th scope="col">Whose books</th></tr></thead><tbody>
+<tr><td><code>Accounting::current()</code></td><td>The company in use, as told by the <a href="companies.html#tell-the-package-which-company-is-in-use">entity resolver</a></td></tr>
+<tr><td><code>Accounting::for('ACME')</code></td><td>The company with that code</td></tr>
+<tr><td><code>Accounting::for($company)</code></td><td>The company that belongs to a model of yours</td></tr>
+</tbody></table></div>
+<p>All three return the same kind of object. These pages call it <code>$books</code>, and everything starts from there.</p>
+<h2 id="accounts-and-roles">Accounts and roles<a class="anchor" href="#accounts-and-roles" aria-label="Link to this section">#</a></h2>
+<p>An account has a code, a name, a type and a place in a tree. Your code never mentions its code. It names a <strong>role</strong>, such as <code>sales_revenue</code>, and the chart says which account has that role. An accountant can then move sales to another account without a code change.</p>
+<ul>
+<li>In <code>debit()</code>, <code>credit()</code> and posting rules, a string is always a role.</li>
+<li>To use one particular account, pass it: <code>$books-&gt;account('1110')</code>.</li>
+<li>In <code>balance()</code>, <code>generalLedger()</code> and other reports, a string is an account code.</li>
+</ul>
+<p>All roles are listed under <a href="charts.html">Accounts, roles and rules</a>.</p>
+<h2 id="parties-and-control-accounts">Parties and control accounts<a class="anchor" href="#parties-and-control-accounts" aria-label="Link to this section">#</a></h2>
+<p>A <strong>party</strong> is a customer, a supplier, an employee, or any other saved model of yours. A <strong>control account</strong> is one whose balance must be explained party by party: receivables, payables, employee advances, and advances to and from customers and suppliers.</p>
+<p>Every line on a control account needs a party. Entries typed by hand cannot touch one, because that is how a customer balance stops matching the ledger. Documents, payments and <a href="your-documents.html">your own recorded documents</a> can.</p>
+<h2 id="open-items">Open items<a class="anchor" href="#open-items" aria-label="Link to this section">#</a></h2>
+<p>Each line on a control account becomes an open item: something that is owed until something else settles it. A payment settles an invoice, a credit note settles an invoice, and an advance settles whatever comes later. This is what makes aging, statements and exchange differences exact. See <a href="payments.html">Payments</a>.</p>
+<h2 id="money">Money<a class="anchor" href="#money" aria-label="Link to this section">#</a></h2>
+<p>Amounts are whole numbers of the smallest unit of a currency, so nothing is lost. Pass strings, integers or <code>Money</code>. A float is refused, and so is an amount with too many decimals:</p>
+<figure class="code"><pre><code class="php">Money::of(<span class="t-s">'1500.50'</span>, <span class="t-s">'EGP'</span>)-&gt;amount(); <span class="t-c">// "1500.50"</span>
+Money::rounded(<span class="t-s">'10.005'</span>, <span class="t-s">'EGP'</span>)-&gt;amount(); <span class="t-c">// "10.01"</span>
+
+<span class="t-v">$shares</span> = Money::of(<span class="t-s">'100'</span>, <span class="t-s">'EGP'</span>)-&gt;split(3);
+<span class="t-v">$shares</span>[0]-&gt;amount(); <span class="t-c">// "33.34"</span>
+<span class="t-v">$shares</span>[1]-&gt;amount(); <span class="t-c">// "33.33"</span></code></pre></figure>
+<p>Every line keeps its amount in its own currency and its value in the base currency of the company. See <a href="currencies.html">Currencies</a>.</p>
+<h2 id="periods">Periods<a class="anchor" href="#periods" aria-label="Link to this section">#</a></h2>
+<p>An entry needs a period: a month of a fiscal year. A period is future, open, soft closed or closed, and only an open one accepts entries. Closing a month is how you stop reported figures from changing. See <a href="periods.html">Fiscal years</a>.</p>
+<h2 id="posted-entries-never-change">Posted entries never change<a class="anchor" href="#posted-entries-never-change" aria-label="Link to this section">#</a></h2>
+<p>There is no edit and no delete. To correct an entry, reverse it and post a new one, so the history stays complete. The package does this for you when a document is edited or cancelled:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$wrong</span> = <span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-01-06'</span>)
+    -&gt;debit(<span class="t-s">'utilities_expense'</span>, Money::of(<span class="t-s">'900'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'main_cash'</span>, Money::of(<span class="t-s">'900'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();
+
+<span class="t-v">$books</span>-&gt;reverse(<span class="t-v">$wrong</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The entry</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5220</span>Utilities</th><td>900.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td></td><td>900.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>Its reversal</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td>900.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">5220</span>Utilities</th><td></td><td>900.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>Entries that belong to something, such as a payment or an asset, are taken back through it: <code>$books-&gt;payments()-&gt;void($payment)</code>. Reversing them directly is refused.</p>
+<h2 id="doing-it-twice-is-safe">Doing it twice is safe<a class="anchor" href="#doing-it-twice-is-safe" aria-label="Link to this section">#</a></h2>
+<p>Retries happen: a double click, a queued job that runs again. Recording the same document again returns the entry that is already there. For everything else, give an <code>idempotencyKey()</code>:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$post</span> = <span class="t-k">fn</span> () =&gt; <span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-01-07'</span>)
+    -&gt;debit(<span class="t-s">'bank_charges'</span>, Money::of(<span class="t-s">'15'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'main_bank'</span>, Money::of(<span class="t-s">'15'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;idempotencyKey(<span class="t-s">'bank-fee-2027-01'</span>)
+    -&gt;post();
+
+<span class="t-v">$post</span>()-&gt;is(<span class="t-v">$post</span>()); <span class="t-c">// true</span></code></pre></figure>
+<p>The same key with different content is refused with <code>IdempotencyConflict</code>.</p>
+<h2 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h2>
+<p>Most areas are features that each company can turn on or off. A feature that is off refuses new work and keeps its data. <code>approvals</code>, <code>allocations</code>, <code>loans</code> and <code>consolidation</code> are off until you enable them:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;features()-&gt;enable(<span class="t-s">'loans'</span>);
+<span class="t-v">$books</span>-&gt;features()-&gt;enabled(<span class="t-s">'loans'</span>); <span class="t-c">// true</span></code></pre></figure>
+<p>See the <a href="configuration.html#features">list of features</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="installation.html"><small>Previous</small>Installation</a><a href="connect.html"><small>Next</small>Connect an existing codebase</a></nav>
+</main>
+</body>
+</html>

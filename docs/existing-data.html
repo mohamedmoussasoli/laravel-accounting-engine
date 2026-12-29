@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bring in existing data | Laravel Accounting Engine</title>
+<meta name="description" content="Start the books with what the company already has: its balances, its open invoices, its assets and loans, or whole past months.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html" aria-current=page>Bring in existing data</a>
+<ul>
+<li><a href="#fix-the-names-of-your-models-first">Fix the names of your models first</a></li>
+<li><a href="#choose-how-far-back-to-go">Choose how far back to go</a></li>
+<li><a href="#start-from-a-day">Start from a day</a></li>
+<li><a href="#replay-the-past">Replay the past</a></li>
+<li><a href="#check-the-result">Check the result</a></li>
+<li><a href="#run-both-side-by-side">Run both side by side</a></li>
+</ul>
+</li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Bring in existing data</h1>
+<p class="lead">Start the books with what the company already has: its balances, its open invoices, its assets and loans, or whole past months.</p>
+<h2 id="fix-the-names-of-your-models-first">Fix the names of your models first<a class="anchor" href="#fix-the-names-of-your-models-first" aria-label="Link to this section">#</a></h2>
+<p>Entries store the class name of your documents, customers and suppliers, like every polymorphic relation in Laravel. If you rename or move a class later, its entries are no longer found. Give your models short names before the first entry, in <code>AppServiceProvider::boot()</code>:</p>
+<figure class="code"><figcaption>app/Providers/AppServiceProvider.php</figcaption><pre><code class="php"><span class="t-k">use</span> Illuminate\Database\Eloquent\Relations\Relation;
+
+Relation::morphMap([
+    <span class="t-s">'invoice'</span> =&gt; \App\Models\Invoice::<span class="t-k">class</span>,
+    <span class="t-s">'customer'</span> =&gt; \App\Models\Customer::<span class="t-k">class</span>,
+    <span class="t-s">'supplier'</span> =&gt; \App\Models\Supplier::<span class="t-k">class</span>,
+]);</code></pre></figure>
+<p>If your application has polymorphic relations already, their tables hold the full class names. Either update those rows in the same release, or leave the map out and never rename these classes. The package adds its own models to the map by itself, so <code>Relation::enforceMorphMap()</code> works too.</p>
+<p>Keys are stored as text, so integers, UUIDs and ULIDs all work.</p>
+<h2 id="choose-how-far-back-to-go">Choose how far back to go<a class="anchor" href="#choose-how-far-back-to-go" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col"></th><th scope="col">Start from a day</th><th scope="col">Replay the past</th></tr></thead><tbody>
+<tr><td>What you do</td><td>Enter the balances of one day, and record what happens from then on</td><td>Record every old document again</td></tr>
+<tr><td>Good for</td><td>Almost everyone. The first day of a fiscal year is easiest</td><td>When you need reports of past months from these books</td></tr>
+<tr><td>Effort</td><td>Hours, with the trial balance of the old system</td><td>Old data must be complete: every payment, tax and exchange rate</td></tr>
+<tr><td>Risk</td><td>Low</td><td>Every gap in the old data becomes a difference to find</td></tr>
+</tbody></table></div>
+<p>You can also combine them: opening balances for the first day of this year, and a replay of the months since.</p>
+<h2 id="start-from-a-day">Start from a day<a class="anchor" href="#start-from-a-day" aria-label="Link to this section">#</a></h2>
+<p>Ask the accountant for the trial balance of the evening before. The first fiscal year must include the opening day.</p>
+<h3 id="balances">Balances<a class="anchor" href="#balances" aria-label="Link to this section">#</a></h3>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;openingBalances(<span class="t-s">'2027-01-01'</span>)
+    -&gt;debit(<span class="t-s">'main_cash'</span>, Money::of(<span class="t-s">'10000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;debit(<span class="t-s">'main_bank'</span>, Money::of(<span class="t-s">'85000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;debit(<span class="t-s">'inventory'</span>, Money::of(<span class="t-s">'40000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'accounts_payable'</span>, Money::of(<span class="t-s">'4000'</span>, <span class="t-s">'EGP'</span>), party: <span class="t-v">$supplier</span>, reference: <span class="t-s">'M-88'</span>)
+    -&gt;credit(<span class="t-s">'capital'</span>, Money::of(<span class="t-s">'100000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Opening balances</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td>10,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>85,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">1301</span>Merchandise</th><td>40,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2101</span>Accounts payable</th><td></td><td>4,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">3101</span>Capital</th><td></td><td>100,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">3901</span>Opening balance equity</th><td></td><td>31,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>Whatever does not balance goes to the <code>opening_balances</code> role, so you can enter a part today and the rest tomorrow. Profits of past years belong on <code>retained_earnings</code>.</p>
+<p>What customers and suppliers owe needs one line per open invoice, with its party, reference and <code>dueOn</code>, not one total. Otherwise payments have nothing to settle and aging is wrong.</p>
+<p>For foreign money, give both the amount and what it was worth in the old books: <code>-&gt;debit('main_bank', Money::of('100', 'USD'), base: Money::of('4850', 'EGP'))</code>. A bank account in dollars should be an account of its own, see <a href="treasury.html">Treasury</a>.</p>
+<h3 id="open-invoices-from-your-own-tables">Open invoices from your own tables<a class="anchor" href="#open-invoices-from-your-own-tables" aria-label="Link to this section">#</a></h3>
+<p>If the open invoices are in your application, do not type them in. Record them with a rule of their own, which moves only what is still owed. New payments can then settle them with <code>against($invoice)</code>:</p>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'rules'</span> =&gt; [
+    <span class="t-s">'invoice.brought_in'</span> =&gt; [
+        <span class="t-s">'debit'</span> =&gt; [<span class="t-s">'accounts_receivable'</span> =&gt; <span class="t-s">'open'</span>],
+        <span class="t-s">'credit'</span> =&gt; [<span class="t-s">'opening_balances'</span> =&gt; <span class="t-s">'open'</span>],
+    ],
+],</code></pre></figure>
+<p>Add the event to <code>toPosting()</code>, with the opening day as its date and the original day it is due:</p>
+<figure class="code"><pre><code class="php"><span class="t-s">'invoice.brought_in'</span> =&gt; <span class="t-v">$data</span>
+    -&gt;on(<span class="t-s">'2027-01-01'</span>)
+    -&gt;dueOn(<span class="t-v">$this</span>-&gt;due_on)
+    -&gt;amount(<span class="t-s">'open'</span>, Money::of(<span class="t-v">$this</span>-&gt;total, <span class="t-s">'EGP'</span>)-&gt;minus(Money::of(<span class="t-v">$this</span>-&gt;paid, <span class="t-s">'EGP'</span>))),</code></pre></figure>
+<p><code>$this-&gt;paid</code> stands for whatever says how much was paid. Subtract with <code>Money</code> or in the database: a plain <code>$this-&gt;total - $this-&gt;paid</code> gives a float, which is refused.</p>
+<p>Then record them all, for example in a command you run once:</p>
+<figure class="code"><pre><code class="php">Invoice::query()
+    -&gt;where(<span class="t-s">'status'</span>, <span class="t-s">'issued'</span>)
+    -&gt;whereDate(<span class="t-s">'issued_on'</span>, <span class="t-s">'&lt;'</span>, <span class="t-s">'2027-01-01'</span>)
+    -&gt;whereColumn(<span class="t-s">'paid'</span>, <span class="t-s">'&lt;'</span>, <span class="t-s">'total'</span>)
+    -&gt;lazyById()
+    -&gt;each(<span class="t-k">fn</span> (Invoice <span class="t-v">$invoice</span>) =&gt; <span class="t-v">$books</span>-&gt;record(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.brought_in'</span>));</code></pre></figure>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-c">// An old invoice of 2,500 of which 500 was paid</span>
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$old</span>, <span class="t-s">'invoice.brought_in'</span>);
+
+<span class="t-v">$books</span>-&gt;payments()
+    -&gt;receive(<span class="t-v">$old</span>-&gt;customer, Money::of(<span class="t-s">'2000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-01-08'</span>)
+    -&gt;through(<span class="t-s">'main_bank'</span>)
+    -&gt;against(<span class="t-v">$old</span>)
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>What is still owed</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>2,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">3901</span>Opening balance equity</th><td></td><td>2,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>A new payment settles it</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>2,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>2,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>record()</code> never posts the same document twice, so the command can be stopped and started again.</p>
+<h3 id="other-things-that-are-still-going-on">Other things that are still going on<a class="anchor" href="#other-things-that-are-still-going-on" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">What</th><th scope="col">How</th></tr></thead><tbody>
+<tr><td>Advances from customers or to suppliers</td><td>A line on <code>customer_advances</code> or <code>supplier_advances</code> with the party. It can settle later invoices</td></tr>
+<tr><td>Fixed assets</td><td>Their cost and depreciation as balances, then <a href="assets.html#an-asset-you-already-have">register each asset</a> with what was depreciated so far</td></tr>
+<tr><td>Loans</td><td>What is left as a balance, then <a href="loans.html#a-loan-you-already-have">register the loan</a> with the terms that are left</td></tr>
+<tr><td>Prepaid rent or insurance</td><td>What is left on <code>prepaid_expenses</code>, then a <a href="recurring.html#deferrals">deferral</a> for the months that are left</td></tr>
+<tr><td>Cheques you hold</td><td>Leave the invoice open, and <a href="treasury.html#cheques">receive the cheque</a> on the opening day</td></tr>
+<tr><td>Money that employees hold</td><td>Leave it in the cash box, and <a href="treasury.html#money-that-employees-hold">give the custody</a> on the opening day</td></tr>
+<tr><td>Bank</td><td>The balance of the books. The <a href="bank-reconciliation.html#the-first-statement">first statement</a> sorts out what was still on its way</td></tr>
+</tbody></table></div>
+<h2 id="replay-the-past">Replay the past<a class="anchor" href="#replay-the-past" aria-label="Link to this section">#</a></h2>
+<p>Create the fiscal years, the exchange rates and the rules first. Then record in order of date, oldest first, because a payment needs the invoice it settles:</p>
+<figure class="code"><figcaption>app/Console/Commands/ReplayInvoices.php</figcaption><pre><code class="php"><span class="t-k">public</span> <span class="t-k">function</span> handle(): <span class="t-k">int</span>
+{
+    <span class="t-v">$books</span> = Accounting::<span class="t-k">for</span>(<span class="t-s">'ACME'</span>);
+    <span class="t-v">$failed</span> = 0;
+
+    Invoice::query()
+        -&gt;where(<span class="t-s">'status'</span>, <span class="t-s">'!='</span>, <span class="t-s">'draft'</span>)
+        -&gt;orderBy(<span class="t-s">'issued_on'</span>)
+        -&gt;orderBy(<span class="t-s">'id'</span>)
+        -&gt;lazy()
+        -&gt;each(<span class="t-k">function</span> (Invoice <span class="t-v">$invoice</span>) <span class="t-k">use</span> (<span class="t-v">$books</span>, &amp;<span class="t-v">$failed</span>): <span class="t-k">void</span> {
+            <span class="t-k">try</span> {
+                <span class="t-v">$books</span>-&gt;record(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.issued'</span>);
+            } <span class="t-k">catch</span> (AccountingException <span class="t-v">$exception</span>) {
+                <span class="t-v">$failed</span>++;
+                <span class="t-v">$this</span>-&gt;error(<span class="t-s">"{$invoice-&gt;number}: {$exception-&gt;getMessage()}"</span>);
+            }
+        });
+
+    <span class="t-k">return</span> <span class="t-v">$failed</span> === 0 ? self::SUCCESS : self::FAILURE;
+}</code></pre></figure>
+<ul>
+<li>Run it again after fixing the data. What is recorded already is skipped.</li>
+<li>Give each payment an <code>idempotencyKey()</code> made from your own payment, such as <code>payment-512</code>, for the same reason.</li>
+<li>An invoice that was issued and later cancelled can simply be left out.</li>
+<li>Close each month when its figures match.</li>
+</ul>
+<h2 id="check-the-result">Check the result<a class="anchor" href="#check-the-result" aria-label="Link to this section">#</a></h2>
+<p><code>opening_balances</code> should be zero when everything is in. What is left is what the old books did not explain, and the accountant decides where it goes:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;balance(<span class="t-s">'3901'</span>)-&gt;base-&gt;isZero(); <span class="t-c">// true</span></code></pre></figure>
+<p>Compare customer by customer with what your application says:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$aging</span> = <span class="t-v">$books</span>-&gt;parties()-&gt;receivablesAging(<span class="t-s">'2027-01-01'</span>);
+
+<span class="t-k">foreach</span> (<span class="t-v">$aging</span>-&gt;rows <span class="t-k">as</span> <span class="t-v">$row</span>) {
+    <span class="t-v">$row</span>-&gt;party-&gt;id;              <span class="t-c">// the key of your customer</span>
+    <span class="t-v">$row</span>-&gt;total()-&gt;amount();      <span class="t-c">// what they owe according to the books</span>
+}</code></pre></figure>
+<p>Then compare the trial balance with the old one, and run <code>php artisan accounting:verify</code>.</p>
+<h2 id="run-both-side-by-side">Run both side by side<a class="anchor" href="#run-both-side-by-side" aria-label="Link to this section">#</a></h2>
+<p>Keep the old way for a month while the new entries are posted. Every evening, look for issued documents that have no entry, and compare the totals:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> App\Models\Invoice;
+
+<span class="t-v">$forgotten</span> = Invoice::query()
+    -&gt;whereIn(<span class="t-s">'status'</span>, [<span class="t-s">'issued'</span>, <span class="t-s">'paid'</span>])
+    -&gt;whereDoesntHave(<span class="t-s">'accountingEntries'</span>)
+    -&gt;count(); <span class="t-c">// 0</span></code></pre></figure>
+<p>If something was wrong from the start, you can still correct the rule and <code>unrecord()</code> and <code>record()</code> again while the month is open. After that month, the books are the truth, and the old reports can go.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="posting-rules.html"><small>Previous</small>Posting rules</a><a href="companies.html"><small>Next</small>Several companies</a></nav>
+</main>
+</body>
+</html>

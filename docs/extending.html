@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extend it | Laravel Accounting Engine</title>
+<meta name="description" content="Put your own code where the package asks for it: rules, checks, rates and people, and react to what it did.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html" aria-current=page>Extend it</a>
+<ul>
+<li><a href="#check-every-entry">Check every entry</a></li>
+<li><a href="#react-to-what-happened">React to what happened</a></li>
+<li><a href="#exchange-rates-from-your-own-source">Exchange rates from your own source</a></li>
+<li><a href="#who-is-acting">Who is acting</a></li>
+<li><a href="#what-not-to-build-on">What not to build on</a></li>
+</ul>
+</li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Extend it</h1>
+<p class="lead">Put your own code where the package asks for it: rules, checks, rates and people, and react to what it did.</p>
+<div class="table"><table><thead><tr><th scope="col">You want to</th><th scope="col">Use</th></tr></thead><tbody>
+<tr><td>Decide in code which lines an event posts</td><td>A <a href="posting-rules.html#a-rule-in-code">posting rule class</a></td></tr>
+<tr><td>Refuse entries, or save something together with them</td><td>A <a href="#check-every-entry">posting hook</a></td></tr>
+<tr><td>React after something happened</td><td>An <a href="#react-to-what-happened">event</a></td></tr>
+<tr><td>Take exchange rates from somewhere else</td><td>A <a href="#exchange-rates-from-your-own-source">rate provider</a></td></tr>
+<tr><td>Say who is acting, or which company is in use</td><td>A <a href="#who-is-acting">resolver</a></td></tr>
+</tbody></table></div>
+<h2 id="check-every-entry">Check every entry<a class="anchor" href="#check-every-entry" aria-label="Link to this section">#</a></h2>
+<p>A posting hook runs for each entry, in the same transaction, just before it is final. An exception cancels the entry:</p>
+<figure class="code"><figcaption>app/Accounting/RefuseWeekends.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Accounting;
+
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\PostingHook;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Models\Entity;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Exceptions\AccountingException;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Models\JournalEntry;
+
+<span class="t-k">class</span> RefuseWeekends <span class="t-k">implements</span> PostingHook
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> posted(Entity <span class="t-v">$entity</span>, JournalEntry <span class="t-v">$entry</span>): <span class="t-k">void</span>
+    {
+        <span class="t-k">if</span> (<span class="t-v">$entry</span>-&gt;source_type === <span class="t-k">null</span> &amp;&amp; <span class="t-v">$entry</span>-&gt;entry_date-&gt;isWeekend()) {
+            <span class="t-k">throw</span> <span class="t-k">new</span> <span class="t-k">class</span>(<span class="t-s">'Manual entries cannot be dated on a weekend.'</span>) <span class="t-k">extends</span> AccountingException {};
+        }
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'posting_hooks'</span> =&gt; [App\Accounting\RefuseWeekends::<span class="t-k">class</span>],</code></pre></figure>
+<p>Hooks run while the ledger is locked, so keep them quick. Do not send mail or call other services from here.</p>
+<h2 id="react-to-what-happened">React to what happened<a class="anchor" href="#react-to-what-happened" aria-label="Link to this section">#</a></h2>
+<p>Events are sent after the transaction has committed, so a queued listener finds the entry:</p>
+<figure class="code"><figcaption>app/Providers/AppServiceProvider.php</figcaption><pre><code class="php"><span class="t-k">use</span> Illuminate\Support\Facades\Event;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Events\JournalEntryPosted;
+
+Event::listen(<span class="t-k">function</span> (JournalEntryPosted <span class="t-v">$event</span>) {
+    <span class="t-k">if</span> (<span class="t-v">$event</span>-&gt;entry-&gt;reversal_of_id !== <span class="t-k">null</span>) {
+        <span class="t-k">return</span>; <span class="t-c">// a reversal, which points to the entry it takes back</span>
+    }
+
+    <span class="t-c">// refresh a dashboard, tell another system, ...</span>
+});</code></pre></figure>
+<div class="table"><table><thead><tr><th scope="col">Event</th><th scope="col">It carries</th></tr></thead><tbody>
+<tr><td><code>Ledger\Events\JournalEntryPosted</code></td><td><code>entry</code></td></tr>
+<tr><td><code>Ledger\Events\PeriodStatusChanged</code></td><td><code>period</code>, <code>from</code></td></tr>
+<tr><td><code>Closing\Events\FiscalYearClosed</code></td><td><code>year</code>, <code>profit</code></td></tr>
+<tr><td><code>Closing\Events\FiscalYearReopened</code></td><td><code>year</code>, <code>reason</code></td></tr>
+<tr><td><code>Approvals\Events\EntrySubmitted</code></td><td><code>entry</code></td></tr>
+<tr><td><code>Approvals\Events\EntryRejected</code></td><td><code>entry</code>, <code>reason</code>, <code>submittedBy</code></td></tr>
+<tr><td><code>Budgeting\Events\BudgetOverrun</code></td><td><code>budget</code>, <code>account</code>, <code>value</code>, <code>until</code>, <code>planned</code>, <code>actual</code>, <code>entry</code></td></tr>
+</tbody></table></div>
+<h2 id="exchange-rates-from-your-own-source">Exchange rates from your own source<a class="anchor" href="#exchange-rates-from-your-own-source" aria-label="Link to this section">#</a></h2>
+<p>If your application has a table of rates already, let the package read it. <code>find()</code> returns the latest rate for exactly this pair, on or before a day:</p>
+<figure class="code"><figcaption>app/Accounting/OurRates.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Accounting;
+
+<span class="t-k">use</span> Carbon\CarbonImmutable;
+<span class="t-k">use</span> Illuminate\Support\Facades\DB;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\ExchangeRateProvider;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Models\Entity;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Money\Currency;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Rates\ExchangeRate;
+
+<span class="t-k">class</span> OurRates <span class="t-k">implements</span> ExchangeRateProvider
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> find(
+        Entity <span class="t-v">$entity</span>,
+        Currency <span class="t-v">$from</span>,
+        Currency <span class="t-v">$to</span>,
+        <span class="t-k">string</span> <span class="t-v">$type</span>,
+        CarbonImmutable <span class="t-v">$on</span>,
+        ?CarbonImmutable <span class="t-v">$notBefore</span>,
+    ): ?ExchangeRate {
+        <span class="t-v">$rate</span> = DB::table(<span class="t-s">'our_rates'</span>)
+            -&gt;where(<span class="t-s">'from'</span>, <span class="t-v">$from</span>-&gt;code)
+            -&gt;where(<span class="t-s">'to'</span>, <span class="t-v">$to</span>-&gt;code)
+            -&gt;where(<span class="t-s">'day'</span>, <span class="t-s">'&lt;='</span>, <span class="t-v">$on</span>-&gt;toDateString())
+            -&gt;when(<span class="t-v">$notBefore</span>, <span class="t-k">fn</span> (<span class="t-v">$query</span>) =&gt; <span class="t-v">$query</span>-&gt;where(<span class="t-s">'day'</span>, <span class="t-s">'&gt;='</span>, <span class="t-v">$notBefore</span>-&gt;toDateString()))
+            -&gt;orderByDesc(<span class="t-s">'day'</span>)
+            -&gt;first();
+
+        <span class="t-k">return</span> <span class="t-v">$rate</span> === <span class="t-k">null</span>
+            ? <span class="t-k">null</span>
+            : ExchangeRate::of(<span class="t-v">$from</span>, <span class="t-v">$to</span>, (<span class="t-k">string</span>) <span class="t-v">$rate</span>-&gt;rate, <span class="t-v">$rate</span>-&gt;day, <span class="t-s">'our_rates'</span>);
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'rates'</span> =&gt; [<span class="t-s">'provider'</span> =&gt; App\Accounting\OurRates::<span class="t-k">class</span>],</code></pre></figure>
+<p>Return <code>null</code> when there is none. The package turns rates round and combines them through a third currency by itself. Do not call a web service from here: it would run during every posting. Store the rates first, in a scheduled job.</p>
+<p><code>type</code> tells spot, average and closing rates apart. The example above ignores it, which is only right when you have one kind.</p>
+<h2 id="who-is-acting">Who is acting<a class="anchor" href="#who-is-acting" aria-label="Link to this section">#</a></h2>
+<p>The audit trail and approvals use the id of the signed-in user. For an admin who acts for somebody, or an API key, write your own:</p>
+<figure class="code"><figcaption>app/Accounting/CurrentActor.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Accounting;
+
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\ActorResolver;
+
+<span class="t-k">class</span> CurrentActor <span class="t-k">implements</span> ActorResolver
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> actorId(): ?<span class="t-k">string</span>
+    {
+        <span class="t-v">$id</span> = session(<span class="t-s">'impersonator_id'</span>) ?? auth()-&gt;id();
+
+        <span class="t-k">return</span> <span class="t-v">$id</span> === <span class="t-k">null</span> ? <span class="t-k">null</span> : (<span class="t-k">string</span>) <span class="t-v">$id</span>;
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'actor_resolver'</span> =&gt; App\Accounting\CurrentActor::<span class="t-k">class</span>,</code></pre></figure>
+<p><code>null</code> means the system, such as a scheduled command. Which company is in use has a <a href="companies.html#tell-the-package-which-company-is-in-use">resolver</a> too.</p>
+<h2 id="what-not-to-build-on">What not to build on<a class="anchor" href="#what-not-to-build-on" aria-label="Link to this section">#</a></h2>
+<p>Classes and methods marked <code>@internal</code> in the code can change at any time. So can the tables: read them through the models, and write only through the methods in <a href="methods.html">Every method</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="operations.html"><small>Previous</small>Run it in production</a><a href="configuration.html"><small>Next</small>Configuration</a></nav>
+</main>
+</body>
+</html>

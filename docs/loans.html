@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loans | Laravel Accounting Engine</title>
+<meta name="description" content="Money you borrow or lend, with its installments, its interest month by month, and what is left.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html" aria-current=page>Loans</a>
+<ul>
+<li><a href="#take-a-loan">Take a loan</a></li>
+<li><a href="#see-the-plan">See the plan</a></li>
+<li><a href="#interest-at-the-end-of-a-month">Interest at the end of a month</a></li>
+<li><a href="#pay">Pay</a></li>
+<li><a href="#a-loan-you-already-have">A loan you already have</a></li>
+<li><a href="#report">Report</a></li>
+</ul>
+</li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Loans</h1>
+<p class="lead">Money you borrow or lend, with its installments, its interest month by month, and what is left.</p>
+<p>Loans are off at first. The bank account must be <a href="treasury.html#cash-boxes-and-bank-accounts">opened</a> too:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;features()-&gt;enable(<span class="t-s">'loans'</span>);</code></pre></figure>
+<h2 id="take-a-loan">Take a loan<a class="anchor" href="#take-a-loan" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Finance\Loans\LoanTerms;
+
+<span class="t-v">$loan</span> = <span class="t-v">$books</span>-&gt;loans()
+    -&gt;borrow(<span class="t-s">'CIB machine loan'</span>, Money::of(<span class="t-s">'120000'</span>, <span class="t-s">'EGP'</span>), LoanTerms::annuity(<span class="t-s">'12'</span>, 12))
+    -&gt;on(<span class="t-s">'2027-01-01'</span>)
+    -&gt;fee(Money::of(<span class="t-s">'600'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;through(<span class="t-s">'main_bank'</span>);
+
+<span class="t-v">$loan</span>-&gt;number; <span class="t-c">// "LN-000001"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>120,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">5301</span>Bank charges</th><td>600.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2301</span>Bank loans</th><td></td><td>120,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>600.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>lend()</code> is the same for money you give to others.</p>
+<div class="table"><table><thead><tr><th scope="col">Terms</th><th scope="col">Plan</th></tr></thead><tbody>
+<tr><td><code>annuity('12', 12)</code></td><td>12% a year, 12 equal payments</td></tr>
+<tr><td><code>equalPrincipal('12', 12)</code></td><td>The same principal every time, with less and less interest</td></tr>
+<tr><td><code>bullet('12', 12)</code></td><td>Interest every time, and the principal at the end</td></tr>
+<tr><td><code>flat('12', 12)</code></td><td>Interest on the whole amount for the whole time</td></tr>
+<tr><td><code>custom([['2027-02-01', '10000', '1200'], ...])</code></td><td>The plan of the bank, with date, principal and interest</td></tr>
+</tbody></table></div>
+<p>Payments are monthly. <code>every: 3</code> makes them quarterly, and <code>firstDueOn</code> sets the first day.</p>
+<h2 id="see-the-plan">See the plan<a class="anchor" href="#see-the-plan" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$state</span> = <span class="t-v">$books</span>-&gt;loans()-&gt;state(<span class="t-v">$loan</span>);
+
+<span class="t-v">$state</span>-&gt;principal-&gt;amount(); <span class="t-c">// "120000.00"</span>
+<span class="t-v">$state</span>-&gt;dues[0]-&gt;dueOn-&gt;toDateString(); <span class="t-c">// "2027-02-01"</span>
+<span class="t-v">$state</span>-&gt;dues[0]-&gt;interest-&gt;amount(); <span class="t-c">// "1200.00"</span>
+<span class="t-v">$state</span>-&gt;dues[0]-&gt;total()-&gt;amount(); <span class="t-c">// "10661.85"</span></code></pre></figure>
+<h2 id="interest-at-the-end-of-a-month">Interest at the end of a month<a class="anchor" href="#interest-at-the-end-of-a-month" aria-label="Link to this section">#</a></h2>
+<p>The interest of January belongs to January, although it is paid in February:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;loans()-&gt;accrue(until: <span class="t-s">'2027-01-31'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5302</span>Interest</th><td>1,200.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2130</span>Accrued expenses</th><td></td><td>1,200.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>accounting:recurring</code> does this every night.</p>
+<h2 id="pay">Pay<a class="anchor" href="#pay" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;loans()-&gt;pay(<span class="t-v">$loan</span>)-&gt;on(<span class="t-s">'2027-02-01'</span>)-&gt;through(<span class="t-s">'main_bank'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The first installment</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">2301</span>Bank loans</th><td>9,461.85</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">2130</span>Accrued expenses</th><td>1,200.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>10,661.85</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<div class="table"><table><thead><tr><th scope="col">Before <code>through()</code></th><th scope="col"></th></tr></thead><tbody>
+<tr><td>nothing</td><td>The oldest installment</td></tr>
+<tr><td><code>amount(Money)</code></td><td>This much. Interest first, then principal</td></tr>
+<tr><td><code>interest(Money)</code></td><td>The interest the bank really took, when it is not what the plan says</td></tr>
+<tr><td><code>early(Money)</code></td><td>A part of the principal before its time. The rest is spread again, or follows new terms</td></tr>
+<tr><td><code>everything()</code></td><td>All that is left, with the interest up to that day</td></tr>
+<tr><td><code>fee(Money)</code></td><td>A fine or a charge on top</td></tr>
+</tbody></table></div>
+<p><code>reschedule($loan, $terms, $on)</code> changes the plan of what is left, for example when the bank changes its interest. <code>undo($loan)</code> takes back the last thing that happened.</p>
+<h2 id="a-loan-you-already-have">A loan you already have<a class="anchor" href="#a-loan-you-already-have" aria-label="Link to this section">#</a></h2>
+<p>What is left of it is in the opening balances. Register it with the terms that are left:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Finance\Loans\LoanTerms;
+
+<span class="t-v">$old</span> = <span class="t-v">$books</span>-&gt;loans()
+    -&gt;borrow(<span class="t-s">'Old car loan'</span>, Money::of(<span class="t-s">'60000'</span>, <span class="t-s">'EGP'</span>), LoanTerms::equalPrincipal(<span class="t-s">'15'</span>, 10))
+    -&gt;on(<span class="t-s">'2027-01-01'</span>)
+    -&gt;register();</code></pre></figure>
+<h2 id="report">Report<a class="anchor" href="#report" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$report</span> = <span class="t-v">$books</span>-&gt;loans()-&gt;report(<span class="t-s">'2027-02-01'</span>);
+
+<span class="t-k">foreach</span> (<span class="t-v">$report</span>-&gt;rows <span class="t-k">as</span> <span class="t-v">$row</span>) {
+    <span class="t-v">$row</span>-&gt;loan-&gt;name;
+    <span class="t-v">$row</span>-&gt;overdue();       <span class="t-c">// what should have been paid already</span>
+    <span class="t-v">$row</span>-&gt;current();       <span class="t-c">// principal due within a year, for the balance sheet</span>
+    <span class="t-v">$row</span>-&gt;nextDueOn();
+}</code></pre></figure>
+<p>A foreign loan keeps the value it came in with. What the rate did since then becomes a gain or a loss when it is paid.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="assets.html"><small>Previous</small>Fixed assets</a><a href="recurring.html"><small>Next</small>Recurring, deferrals, shared costs</a></nav>
+</main>
+</body>
+</html>

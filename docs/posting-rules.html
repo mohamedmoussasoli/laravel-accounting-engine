@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posting rules | Laravel Accounting Engine</title>
+<meta name="description" content="A rule says which accounts the amounts of an event go to. It is plain data, so an accountant can read it.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html" aria-current=page>Posting rules</a>
+<ul>
+<li><a href="#write-a-rule">Write a rule</a></li>
+<li><a href="#one-company-does-it-differently">One company does it differently</a></li>
+<li><a href="#different-accounts-for-different-cases">Different accounts for different cases</a></li>
+<li><a href="#ready-made-rules">Ready-made rules</a></li>
+<li><a href="#a-rule-in-code">A rule in code</a></li>
+</ul>
+</li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Posting rules</h1>
+<p class="lead">A rule says which accounts the amounts of an event go to. It is plain data, so an accountant can read it.</p>
+<h2 id="write-a-rule">Write a rule<a class="anchor" href="#write-a-rule" aria-label="Link to this section">#</a></h2>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'rules'</span> =&gt; [
+    <span class="t-s">'invoice.issued'</span> =&gt; [
+        <span class="t-s">'debit'</span> =&gt; [<span class="t-s">'accounts_receivable'</span> =&gt; <span class="t-s">'gross'</span>],
+        <span class="t-s">'credit'</span> =&gt; [<span class="t-s">'sales_revenue'</span> =&gt; <span class="t-s">'net'</span>, <span class="t-s">'vat_output'</span> =&gt; <span class="t-s">'tax'</span>],
+    ],
+],</code></pre></figure>
+<p>On the left is an account role, on the right the name of an amount from <a href="your-documents.html#describe-the-document"><code>toPosting()</code></a>. There are no formulas on purpose: your document does the arithmetic, and the rule only says where it goes.</p>
+<ul>
+<li>One role can take several amounts: <code>'sales_revenue' =&gt; ['net', 'shipping']</code>. Each becomes a line of its own.</li>
+<li>An optional <code>journal</code> posts to another <a href="entries.html#journals">journal</a>: <code>'journal' =&gt; 'SAL'</code>.</li>
+<li>The two sides must come out equal, or the entry is refused.</li>
+</ul>
+<h2 id="one-company-does-it-differently">One company does it differently<a class="anchor" href="#one-company-does-it-differently" aria-label="Link to this section">#</a></h2>
+<p>Rules in the config are for all companies. A company can have its own, which is stored in the database and wins:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rules()-&gt;define(<span class="t-s">'invoice.issued'</span>, [
+    <span class="t-s">'debit'</span> =&gt; [<span class="t-s">'accounts_receivable'</span> =&gt; <span class="t-s">'gross'</span>],
+    <span class="t-s">'credit'</span> =&gt; [<span class="t-s">'service_revenue'</span> =&gt; <span class="t-s">'net'</span>, <span class="t-s">'vat_output'</span> =&gt; <span class="t-s">'tax'</span>],
+]);
+
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.issued'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>This company sells services</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>114.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4102</span>Services</th><td></td><td>100.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>14.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rules()-&gt;forget(<span class="t-s">'invoice.issued'</span>); <span class="t-c">// back to the config</span></code></pre></figure>
+<p>A new rule is for new entries. What was posted stays, and <code>rerecord()</code> does not post again just because the rule changed.</p>
+<h2 id="different-accounts-for-different-cases">Different accounts for different cases<a class="anchor" href="#different-accounts-for-different-cases" aria-label="Link to this section">#</a></h2>
+<p>To send some sales to another account, give the document a context and the role an override. The rule and your code stay the same:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;roles()-&gt;override(<span class="t-s">'sales_revenue'</span>, <span class="t-s">'4102'</span>, when: [<span class="t-s">'category'</span> =&gt; <span class="t-s">'services'</span>]);</code></pre></figure>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-c">// toPosting() says -&gt;context('category', $this-&gt;category)</span>
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$service</span>, <span class="t-s">'invoice.issued'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>An invoice in the category "services"</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>114.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4102</span>Services</th><td></td><td>100.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>14.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>A condition can name several things: <code>when: ['category' =&gt; 'food', 'branch' =&gt; 'CAIRO']</code>. All of them must match, and the override with the most conditions wins. Two that fit equally well are refused with <code>AmbiguousAccountRole</code>, because a guess would be worse.</p>
+<p>Use the way that fits:</p>
+<div class="table"><table><thead><tr><th scope="col">You want</th><th scope="col">Use</th></tr></thead><tbody>
+<tr><td>Another account for a role, always</td><td><code>$books-&gt;roles()-&gt;assign('main_bank', '1110')</code></td></tr>
+<tr><td>Another account in some cases</td><td><code>roles()-&gt;override(...)</code> and a context</td></tr>
+<tr><td>Another entry for this event, in one company</td><td><code>rules()-&gt;define(...)</code></td></tr>
+<tr><td>The same account, analysed by branch or project</td><td>A <a href="dimensions.html">dimension</a>. Do not create an account per branch</td></tr>
+</tbody></table></div>
+<h2 id="ready-made-rules">Ready-made rules<a class="anchor" href="#ready-made-rules" aria-label="Link to this section">#</a></h2>
+<p>There are rules for three areas. Your application works out the cost or the salary, and the rule posts it:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rules()-&gt;apply(<span class="t-s">'inventory'</span>); <span class="t-c">// or 'factory', or 'payroll'</span></code></pre></figure>
+<p>It returns the events that got a rule. An event that has one already keeps it, so nothing of yours is replaced. Give every amount an event needs, and zero when there is none.</p>
+<h3 id="inventory">Inventory<a class="anchor" href="#inventory" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr><td><code>inventory.received</code></td><td>Goods arrive</td><td><code>inventory</code>: cost</td><td><code>goods_received</code>: cost</td></tr>
+<tr><td><code>inventory.returned</code></td><td>Goods go back to the supplier</td><td><code>goods_received</code>: cost</td><td><code>inventory</code>: cost</td></tr>
+<tr><td><code>inventory.delivered</code></td><td>Goods go to a customer</td><td><code>cost_of_goods_sold</code>: cost</td><td><code>inventory</code>: cost</td></tr>
+<tr><td><code>inventory.taken_back</code></td><td>A customer brings goods back</td><td><code>inventory</code>: cost</td><td><code>cost_of_goods_sold</code>: cost</td></tr>
+<tr><td><code>inventory.counted</code></td><td>A count found more or less</td><td><code>inventory</code>: surplus, <code>inventory_differences</code>: shortage</td><td><code>inventory_differences</code>: surplus, <code>inventory</code>: shortage</td></tr>
+<tr><td><code>inventory.written_off</code></td><td>Goods are broken, expired or lost</td><td><code>inventory_differences</code>: cost</td><td><code>inventory</code>: cost</td></tr>
+</tbody></table></div>
+<h3 id="factory">Factory<a class="anchor" href="#factory" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr><td><code>factory.materials_received</code></td><td>Materials arrive</td><td><code>raw_materials</code>: materials, <code>supplies</code>: supplies</td><td><code>goods_received</code>: materials + supplies</td></tr>
+<tr><td><code>factory.materials_issued</code></td><td>Materials go to an order</td><td><code>work_in_progress</code>: materials + supplies</td><td><code>raw_materials</code>: materials, <code>supplies</code>: supplies</td></tr>
+<tr><td><code>factory.materials_returned</code></td><td>What is left over comes back</td><td><code>raw_materials</code>: materials, <code>supplies</code>: supplies</td><td><code>work_in_progress</code>: materials + supplies</td></tr>
+<tr><td><code>factory.costs_absorbed</code></td><td>An order takes its part of wages and overhead</td><td><code>work_in_progress</code>: labour + overhead</td><td><code>manufacturing_overhead</code>: labour + overhead</td></tr>
+<tr><td><code>factory.completed</code></td><td>Goods are ready</td><td><code>finished_goods</code>: cost</td><td><code>work_in_progress</code>: cost</td></tr>
+<tr><td><code>factory.scrapped</code></td><td>Goods are spoiled beyond what is normal</td><td><code>production_variances</code>: cost</td><td><code>work_in_progress</code>: cost</td></tr>
+<tr><td><code>factory.order_closed</code></td><td>The order cost more or less than the standard</td><td><code>production_variances</code>: unfavourable, <code>work_in_progress</code>: favourable</td><td><code>work_in_progress</code>: unfavourable, <code>production_variances</code>: favourable</td></tr>
+<tr><td><code>factory.delivered</code></td><td>Goods go to a customer</td><td><code>cost_of_goods_sold</code>: cost</td><td><code>finished_goods</code>: cost</td></tr>
+<tr><td><code>factory.taken_back</code></td><td>A customer brings goods back</td><td><code>finished_goods</code>: cost</td><td><code>cost_of_goods_sold</code>: cost</td></tr>
+</tbody></table></div>
+<h3 id="payroll">Payroll<a class="anchor" href="#payroll" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr><td><code>payroll.accrued</code></td><td>The salaries of a month</td><td><code>salaries_expense</code>: administration, <code>manufacturing_overhead</code>: production, <code>social_insurance_expense</code>: employer_insurance</td><td><code>salaries_payable</code>: net, <code>payroll_tax_payable</code>: tax, <code>social_insurance_payable</code>: employee_insurance + employer_insurance</td></tr>
+<tr><td><code>payroll.paid</code></td><td>The salaries are paid</td><td><code>salaries_payable</code>: net</td><td><code>main_bank</code>: net</td></tr>
+<tr><td><code>payroll.remitted</code></td><td>Tax office and insurance are paid</td><td><code>payroll_tax_payable</code>: tax, <code>social_insurance_payable</code>: insurance</td><td><code>main_bank</code>: tax + insurance</td></tr>
+</tbody></table></div>
+<p>Goods that arrive before their bill wait on <code>goods_received</code>. Enter the bill on that role too, and it goes back to zero. What is left there is what suppliers have not billed yet. The <a href="recipes.html">recipes</a> show it with numbers.</p>
+<h2 id="a-rule-in-code">A rule in code<a class="anchor" href="#a-rule-in-code" aria-label="Link to this section">#</a></h2>
+<p>When a table is not enough, write a class. This one charges employees who buy from the company to their own account instead of the customers' one. The date, the source and the text of the entry are already set:</p>
+<figure class="code"><figcaption>app/Accounting/InvoiceRule.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Accounting;
+
+<span class="t-k">use</span> App\Models\Employee;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\PostingRule;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Posting\JournalBuilder;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\PostingData;
+
+<span class="t-k">class</span> InvoiceRule <span class="t-k">implements</span> PostingRule
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> apply(PostingData <span class="t-v">$data</span>, JournalBuilder <span class="t-v">$entry</span>): <span class="t-k">void</span>
+    {
+        <span class="t-v">$buyer</span> = <span class="t-v">$data</span>-&gt;getParty();
+        <span class="t-v">$owed</span> = <span class="t-v">$buyer</span> instanceof Employee ? <span class="t-s">'employee_advances'</span> : <span class="t-s">'accounts_receivable'</span>;
+
+        <span class="t-k">foreach</span> (<span class="t-v">$data</span>-&gt;amounts(<span class="t-s">'gross'</span>) <span class="t-k">as</span> <span class="t-v">$gross</span>) {
+            <span class="t-v">$entry</span>-&gt;debit(<span class="t-v">$owed</span>, <span class="t-v">$gross</span>-&gt;money, party: <span class="t-v">$buyer</span>, dueOn: <span class="t-v">$gross</span>-&gt;dueOn, reference: <span class="t-v">$data</span>-&gt;getReference());
+        }
+
+        <span class="t-k">foreach</span> (<span class="t-v">$data</span>-&gt;amounts(<span class="t-s">'net'</span>) <span class="t-k">as</span> <span class="t-v">$net</span>) {
+            <span class="t-v">$entry</span>-&gt;credit(<span class="t-s">'sales_revenue'</span>, <span class="t-v">$net</span>-&gt;money, context: <span class="t-v">$net</span>-&gt;context, dimensions: <span class="t-v">$net</span>-&gt;dimensions);
+        }
+
+        <span class="t-k">foreach</span> (<span class="t-v">$data</span>-&gt;amounts(<span class="t-s">'tax'</span>) <span class="t-k">as</span> <span class="t-v">$tax</span>) {
+            <span class="t-k">if</span> (! <span class="t-v">$tax</span>-&gt;money-&gt;isZero()) {
+                <span class="t-v">$entry</span>-&gt;credit(<span class="t-s">'vat_output'</span>, <span class="t-v">$tax</span>-&gt;money);
+            }
+        }
+    }
+}</code></pre></figure>
+<p>Put the class name in the config instead of the array:</p>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'rules'</span> =&gt; [
+    <span class="t-s">'invoice.issued'</span> =&gt; App\Accounting\InvoiceRule::<span class="t-k">class</span>,
+],</code></pre></figure>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;record(<span class="t-v">$staff</span>, <span class="t-s">'invoice.issued'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>An employee buys</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1220</span>Employee advances</th><td>114.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>100.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>14.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>What a table does by itself, your class must do too: pass on the dimensions, the context and the reference, and leave out amounts of zero. Laravel creates the class, so its constructor can ask for services of yours.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="your-documents.html"><small>Previous</small>Record your own documents</a><a href="existing-data.html"><small>Next</small>Bring in existing data</a></nav>
+</main>
+</body>
+</html>

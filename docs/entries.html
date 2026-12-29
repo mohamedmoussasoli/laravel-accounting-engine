@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal entries | Laravel Accounting Engine</title>
+<meta name="description" content="Everything ends up as a journal entry. Most are made for you by documents and payments. This page is about the ones you write yourself.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html" aria-current=page>Journal entries</a>
+<ul>
+<li><a href="#post-an-entry">Post an entry</a></li>
+<li><a href="#drafts">Drafts</a></li>
+<li><a href="#reverse-an-entry">Reverse an entry</a></li>
+<li><a href="#journals">Journals</a></li>
+<li><a href="#balances">Balances</a></li>
+<li><a href="#read-entries">Read entries</a></li>
+</ul>
+</li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Journal entries</h1>
+<p class="lead">Everything ends up as a journal entry. Most are made for you by documents and payments. This page is about the ones you write yourself.</p>
+<h2 id="post-an-entry">Post an entry<a class="anchor" href="#post-an-entry" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$entry</span> = <span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-01-15'</span>)
+    -&gt;memo(<span class="t-s">'Stationery'</span>)
+    -&gt;debit(<span class="t-s">'general_expense'</span>, Money::of(<span class="t-s">'250'</span>, <span class="t-s">'EGP'</span>), description: <span class="t-s">'Paper and ink'</span>)
+    -&gt;credit(<span class="t-s">'main_cash'</span>, Money::of(<span class="t-s">'250'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Stationery</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5250</span>General expenses</th><td>250.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td></td><td>250.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>A string in <code>debit()</code> and <code>credit()</code> is a role. To use an account by its code, pass <code>$books-&gt;account('5250')</code>.</p>
+<h3 id="what-a-line-can-say">What a line can say<a class="anchor" href="#what-a-line-can-say" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Parameter</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>description</code></td><td>A text of its own</td></tr>
+<tr><td><code>party</code></td><td>A customer, supplier or employee. Needed on control accounts</td></tr>
+<tr><td><code>dimensions</code></td><td><code>['cost_center' =&gt; 'CAIRO']</code>, or shares: <code>['cost_center' =&gt; ['CAIRO' =&gt; 60, 'ALEX' =&gt; 40]]</code></td></tr>
+<tr><td><code>rate</code></td><td>Your own exchange rate</td></tr>
+<tr><td><code>base</code></td><td>The exact value in the base currency, when you know it instead of a rate</td></tr>
+<tr><td><code>dueOn</code>, <code>reference</code></td><td>For <a href="concepts.html#open-items">open items</a></td></tr>
+<tr><td><code>context</code></td><td>Picks an <a href="accounts.html#another-account-in-some-cases">override</a> of the role</td></tr>
+</tbody></table></div>
+<h3 id="what-an-entry-can-say">What an entry can say<a class="anchor" href="#what-an-entry-can-say" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>on()</code>, <code>memo()</code></td><td>The date, which is required, and the text</td></tr>
+<tr><td><code>source($model)</code></td><td>The record of yours that caused it. Shown by <code>accountingEntries</code></td></tr>
+<tr><td><code>idempotencyKey($key)</code></td><td>Posting again with this key returns the first entry</td></tr>
+<tr><td><code>rateType('closing')</code></td><td>Which stored rates to use</td></tr>
+<tr><td><code>adjusting()</code></td><td>Goes to the adjusting period at the end of the year</td></tr>
+<tr><td><code>allowSoftClosed()</code></td><td>May go to a month that is only <a href="periods.html#open-and-close-months">soft closed</a></td></tr>
+<tr><td><code>allowControlAccounts()</code></td><td>May touch receivables, payables and advances. Use it for corrections that nothing else can make, and always with a <code>party</code></td></tr>
+</tbody></table></div>
+<h2 id="drafts">Drafts<a class="anchor" href="#drafts" aria-label="Link to this section">#</a></h2>
+<p>Save an entry now, and let somebody post it later:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$draft</span> = <span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-01-20'</span>)
+    -&gt;debit(<span class="t-s">'marketing_expense'</span>, Money::of(<span class="t-s">'900'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'main_bank'</span>, Money::of(<span class="t-s">'900'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;saveDraft();
+
+<span class="t-v">$draft</span>-&gt;number; <span class="t-c">// null</span>
+
+<span class="t-v">$posted</span> = <span class="t-v">$books</span>-&gt;ledger()-&gt;postDraft(<span class="t-v">$draft</span>);
+<span class="t-v">$posted</span>-&gt;number; <span class="t-c">// "GEN-2027-000002"</span></code></pre></figure>
+<p>A draft is in no balance and has no number. Its amounts and rates are fixed when it is saved. <code>deleteDraft($draft)</code> removes it. A month cannot be closed while it has drafts. When another person must agree, use <a href="approvals.html">approvals</a>.</p>
+<h2 id="reverse-an-entry">Reverse an entry<a class="anchor" href="#reverse-an-entry" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;reverse(<span class="t-v">$posted</span>, on: <span class="t-s">'2027-01-25'</span>, memo: <span class="t-s">'Entered twice'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Entered twice</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>900.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">5240</span>Marketing</th><td></td><td>900.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>The reversal has the amounts and rates of the original. Without a date it lands on the original day, or on today when that month is closed.</p>
+<p><code>$entry-&gt;isReversed()</code>, <code>$entry-&gt;reversal</code> and <code>$entry-&gt;reversalOf</code> connect the two. An entry can be reversed once. An entry that belongs to a document, payment, asset or loan is refused here, because the thing itself must be cancelled.</p>
+<h2 id="journals">Journals<a class="anchor" href="#journals" aria-label="Link to this section">#</a></h2>
+<p>A journal is a series of entries with its own numbers. There is one at the start, <code>GEN</code>:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;journals()-&gt;create(<span class="t-s">'SAL'</span>, <span class="t-s">'Sales'</span>);
+
+<span class="t-v">$entry</span> = <span class="t-v">$books</span>-&gt;journal(<span class="t-s">'SAL'</span>)
+    -&gt;on(<span class="t-s">'2027-01-16'</span>)
+    -&gt;debit(<span class="t-s">'main_cash'</span>, Money::of(<span class="t-s">'100'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'sales_revenue'</span>, Money::of(<span class="t-s">'100'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();
+
+<span class="t-v">$entry</span>-&gt;number; <span class="t-c">// "SAL-2027-000001"</span></code></pre></figure>
+<p>A posting rule chooses one with its <code>journal</code> key, and the config says which journal <a href="configuration.html#finance">payments, documents and the like</a> use. Numbers have no gaps, and their <a href="configuration.html#entries">format</a> is yours to choose.</p>
+<h2 id="balances">Balances<a class="anchor" href="#balances" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$balance</span> = <span class="t-v">$books</span>-&gt;balance(<span class="t-s">'1101'</span>, asOf: <span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$balance</span>-&gt;base-&gt;amount(); <span class="t-c">// "-150.00"</span>
+<span class="t-v">$balance</span>-&gt;in(<span class="t-s">'USD'</span>)-&gt;amount(); <span class="t-c">// "0.00"</span>
+<span class="t-v">$balance</span>-&gt;byCurrency; <span class="t-c">// Money by currency code</span></code></pre></figure>
+<p>A balance is positive on the normal side of its account, so a credit of 100 on sales is <code>100.00</code>. The balance of a group is the sum of everything below it. Without <code>asOf</code>, it is everything posted so far.</p>
+<div class="note"><p>Here the cash box is below zero, because a plain account does not know that it is a cash box. <a href="treasury.html#cash-boxes-and-bank-accounts">Open it as one</a>, and the package refuses to pay money that is not there.</p></div>
+<h2 id="read-entries">Read entries<a class="anchor" href="#read-entries" aria-label="Link to this section">#</a></h2>
+<p>They are Eloquent models, so lists and screens are ordinary queries:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Models\JournalEntry;
+
+<span class="t-v">$entries</span> = JournalEntry::query()
+    -&gt;where(<span class="t-s">'entity_id'</span>, <span class="t-v">$books</span>-&gt;entity-&gt;id)
+    -&gt;posted()
+    -&gt;whereBetween(<span class="t-s">'entry_date'</span>, [<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>])
+    -&gt;with([<span class="t-s">'lines.account'</span>, <span class="t-s">'journal'</span>])
+    -&gt;latest(<span class="t-s">'posting_order'</span>)
+    -&gt;paginate(50);
+
+<span class="t-v">$line</span> = <span class="t-v">$entries</span>-&gt;first()-&gt;lines-&gt;first();
+
+<span class="t-v">$line</span>-&gt;money()-&gt;amount(); <span class="t-c">// "100.00"</span>
+<span class="t-v">$line</span>-&gt;side()-&gt;value; <span class="t-c">// "debit"</span>
+<span class="t-v">$line</span>-&gt;account-&gt;code; <span class="t-c">// "1101"</span></code></pre></figure>
+<p><code>debit</code>, <code>credit</code>, <code>base_debit</code> and <code>base_credit</code> are stored as whole numbers of the smallest unit. Use <code>money()</code>, <code>baseMoney()</code> and <code>totalMoney()</code> instead of dividing them yourself.</p>
+<p>Never change these models. The package refuses to update or delete a posted entry, and <a href="operations.html#protect-posted-entries">database triggers</a> can refuse it even for raw SQL.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="accounts.html"><small>Previous</small>Chart of accounts</a><a href="dimensions.html"><small>Next</small>Dimensions</a></nav>
+</main>
+</body>
+</html>

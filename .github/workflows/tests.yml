@@ -1,0 +1,91 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    name: PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}, ${{ matrix.stability }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+        laravel: ['12.*', '13.*']
+        stability: [prefer-stable]
+        include:
+          - php: '8.3'
+            laravel: '12.*'
+            stability: prefer-lowest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, gmp, pdo_sqlite
+          coverage: none
+      - run: composer update --with "laravel/framework:${{ matrix.laravel }}" --${{ matrix.stability }} --prefer-stable --no-interaction --no-progress
+      - run: vendor/bin/pest --parallel --testsuite=Unit,Feature
+      - run: vendor/bin/pest tests/Database
+      - run: touch "$RUNNER_TEMP/race.sqlite" && vendor/bin/pest tests/Concurrency
+        env:
+          DB_DATABASE: ${{ runner.temp }}/race.sqlite
+
+  databases:
+    name: ${{ matrix.connection }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { connection: mysql, port: 3306, username: root }
+          - { connection: pgsql, port: 5432, username: postgres }
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: accounting_test
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -psecret" --health-interval=5s --health-timeout=5s --health-retries=20
+      pgsql:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: accounting_test
+        ports: ['5432:5432']
+        options: --health-cmd=pg_isready --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_CONNECTION: ${{ matrix.connection }}
+      DB_PORT: ${{ matrix.port }}
+      DB_USERNAME: ${{ matrix.username }}
+      DB_PASSWORD: secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, gmp, pdo_mysql, pdo_pgsql
+          coverage: none
+      - run: composer update --no-interaction --no-progress
+      - run: vendor/bin/pest --testsuite=Unit,Feature
+      - run: vendor/bin/pest tests/Database
+      - run: vendor/bin/pest tests/Concurrency
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, gmp, pdo_sqlite
+          coverage: none
+      - run: composer update --no-interaction --no-progress
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G

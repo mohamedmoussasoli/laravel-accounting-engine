@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budgets | Laravel Accounting Engine</title>
+<meta name="description" content="Plan what each account and cost center may spend or should earn, compare it with what happens, and stop what goes too far.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html" aria-current=page>Budgets</a>
+<ul>
+<li><a href="#make-a-budget">Make a budget</a></li>
+<li><a href="#what-happens-when-it-is-not-enough">What happens when it is not enough</a></li>
+<li><a href="#compare">Compare</a></li>
+</ul>
+</li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Budgets</h1>
+<p class="lead">Plan what each account and cost center may spend or should earn, compare it with what happens, and stop what goes too far.</p>
+<h2 id="make-a-budget">Make a budget<a class="anchor" href="#make-a-budget" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Budgeting\BudgetControl;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Budgeting\BudgetScope;
+
+<span class="t-v">$year</span> = <span class="t-v">$books</span>-&gt;periods()-&gt;on(<span class="t-s">'2027-01-01'</span>)-&gt;fiscalYear;
+
+<span class="t-v">$budget</span> = <span class="t-v">$books</span>-&gt;budgets()-&gt;create(<span class="t-v">$year</span>, <span class="t-s">'Budget 2027'</span>, BudgetControl::Block, BudgetScope::YearToDate);
+
+<span class="t-v">$books</span>-&gt;budgets()-&gt;set(<span class="t-v">$budget</span>, <span class="t-s">'5240'</span>, Money::of(<span class="t-s">'12000'</span>, <span class="t-s">'EGP'</span>));
+<span class="t-v">$books</span>-&gt;budgets()-&gt;set(<span class="t-v">$budget</span>, <span class="t-s">'5210'</span>, Money::of(<span class="t-s">'24000'</span>, <span class="t-s">'EGP'</span>), [<span class="t-s">'cost_center'</span>, <span class="t-s">'CAIRO'</span>]);
+<span class="t-v">$books</span>-&gt;budgets()-&gt;set(<span class="t-v">$budget</span>, <span class="t-s">'4101'</span>, [
+    1 =&gt; Money::of(<span class="t-s">'50000'</span>, <span class="t-s">'EGP'</span>),
+    2 =&gt; Money::of(<span class="t-s">'80000'</span>, <span class="t-s">'EGP'</span>),
+]);</code></pre></figure>
+<p>One amount is spread equally over the year. An array gives each period its own, by number, and the periods you leave out get nothing. A group such as <code>5200</code> plans everything below it together. A year can have several budgets, for example a first and a revised one.</p>
+<h2 id="what-happens-when-it-is-not-enough">What happens when it is not enough<a class="anchor" href="#what-happens-when-it-is-not-enough" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Control</th><th scope="col">An entry over the budget</th></tr></thead><tbody>
+<tr><td><code>Report</code></td><td>Is posted. You see it in the report. This is the default</td></tr>
+<tr><td><code>Warn</code></td><td>Is posted, and the event <code>BudgetOverrun</code> is sent</td></tr>
+<tr><td><code>Block</code></td><td>Is refused with <code>BudgetExceeded</code></td></tr>
+</tbody></table></div>
+<div class="table"><table><thead><tr><th scope="col">Scope</th><th scope="col">How long money that was not spent can be used</th></tr></thead><tbody>
+<tr><td><code>Period</code></td><td>Only in its own month</td></tr>
+<tr><td><code>YearToDate</code></td><td>From the start of the year until now</td></tr>
+<tr><td><code>Year</code></td><td>The amount of the whole year, from the first day</td></tr>
+</tbody></table></div>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Exceptions\BudgetExceeded;
+
+<span class="t-c">// 1,000 is planned for January, and 700 is spent already</span>
+<span class="t-k">try</span> {
+    <span class="t-v">$books</span>-&gt;journal()
+        -&gt;on(<span class="t-s">'2027-01-20'</span>)
+        -&gt;debit(<span class="t-s">'marketing_expense'</span>, Money::of(<span class="t-s">'400'</span>, <span class="t-s">'EGP'</span>))
+        -&gt;credit(<span class="t-s">'main_cash'</span>, Money::of(<span class="t-s">'400'</span>, <span class="t-s">'EGP'</span>))
+        -&gt;post();
+} <span class="t-k">catch</span> (BudgetExceeded <span class="t-v">$exception</span>) {
+    <span class="t-v">$exception</span>-&gt;getMessage(); <span class="t-c">// says how much is left</span>
+}
+
+<span class="t-v">$books</span>-&gt;balance(<span class="t-s">'5240'</span>)-&gt;base-&gt;amount(); <span class="t-c">// "700.00"</span></code></pre></figure>
+<p>Only expenses and assets are held back, never revenue. Reversals always pass. A bill that would go over the budget is refused too, because it is checked for every entry.</p>
+<p><code>control($budget, BudgetControl::Warn)</code> changes your mind later.</p>
+<h2 id="compare">Compare<a class="anchor" href="#compare" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$report</span> = <span class="t-v">$books</span>-&gt;budgets()-&gt;compare(<span class="t-v">$budget</span>, <span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$row</span> = <span class="t-v">$report</span>-&gt;row(<span class="t-s">'5240'</span>);
+<span class="t-v">$row</span>-&gt;planned-&gt;amount(); <span class="t-c">// "1000.00"</span>
+<span class="t-v">$row</span>-&gt;actual-&gt;amount(); <span class="t-c">// "700.00"</span>
+<span class="t-v">$row</span>-&gt;remaining()-&gt;amount(); <span class="t-c">// "300.00"</span>
+<span class="t-v">$row</span>-&gt;percent(); <span class="t-c">// "70.0"</span></code></pre></figure>
+<p>It compares whole periods. Without dates, it is the whole year. Lines can overlap, such as a group and an account in it, so the report has no total.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="approvals.html"><small>Previous</small>Approvals</a><a href="consolidation.html"><small>Next</small>Consolidation</a></nav>
+</main>
+</body>
+</html>

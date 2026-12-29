@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every method | Laravel Accounting Engine</title>
+<meta name="description" content="The methods you call, taken from the code of the package. Use the search of your browser on this page.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html" aria-current=page>Every method</a>
+<ul>
+<li><a href="#companies-and-their-books">Companies and their books</a></li>
+<li><a href="#ledger">Ledger</a></li>
+<li><a href="#your-documents">Your documents</a></li>
+<li><a href="#invoices-and-payments">Invoices and payments</a></li>
+<li><a href="#treasury">Treasury</a></li>
+<li><a href="#assets-and-loans">Assets and loans</a></li>
+<li><a href="#closing-and-control">Closing and control</a></li>
+<li><a href="#reports-and-values">Reports and values</a></li>
+</ul>
+</li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Every method</h1>
+<p class="lead">The methods you call, taken from the code of the package. Use the search of your browser on this page.</p>
+<p>To keep the lines short, <code>account</code> is an account or the name of a role, <code>date</code> is a date object or text such as <code>2027-01-31</code>, <code>currency</code> is a code such as <code>EGP</code>, and <code>rate</code> is text such as <code>50.25</code>. In <code>accounts()</code>, <code>balance()</code>, the reports, budgets and allocations, text for an account is its code.</p>
+<p>A method without a return type returns the same builder, or nothing. <code>query()</code> is an Eloquent query of that company.</p>
+<h2 id="companies-and-their-books">Companies and their books<a class="anchor" href="#companies-and-their-books" aria-label="Link to this section">#</a></h2>
+<p>Everything starts from <code>Accounting::current()</code> or <code>Accounting::for()</code>.</p>
+<h3 id="accounting"><code>Accounting</code><a class="anchor" href="#accounting" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>createEntity</b>(string $code, string $name, currency $baseCurrency, ?Model $owner = null): EntityAccounting</dt>
+<dd>Sets up a company with its default journal, and nothing else. <code>$owner</code>: the host application's company or tenant, to look the entity up by.</dd>
+<dt><b>for</b>(Model|string $entity): EntityAccounting</dt>
+<dd><code>$entity</code>: an entity, its code, or the host model that owns it.</dd>
+<dt><b>current</b>(): EntityAccounting</dt>
+<dd>The books of the company the application is working for right now.</dd>
+<dt><b>features</b>(): FeatureRegistry</dt>
+</dl>
+<h3 id="books"><code>$books</code><a class="anchor" href="#books" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>journal</b>(?string $code = null): JournalBuilder</dt>
+<dd>Starts a journal entry.</dd>
+<dt><b>openingBalances</b>(date $date): JournalBuilder</dt>
+<dd>Starts the opening entry of a new set of books. What does not balance goes to the opening_balances role, to be cleared by the accountant.</dd>
+<dt><b>ledger</b>(): Ledger</dt>
+<dt><b>account</b>(string $code): Account</dt>
+<dd>An account by its code.</dd>
+<dt><b>accounts</b>(): ChartOfAccounts</dt>
+<dt><b>applyChart</b>(string|array $template)</dt>
+<dd><code>$template</code>: a template name, or its content.</dd>
+<dt><b>roles</b>(): AccountRoles</dt>
+<dt><b>journals</b>(): Journals</dt>
+<dt><b>periods</b>(): Periods</dt>
+<dt><b>dimensions</b>(): Dimensions</dt>
+<dt><b>rates</b>(): ExchangeRates</dt>
+<dt><b>features</b>(): FeatureManager</dt>
+<dt><b>rules</b>(): PostingRules</dt>
+<dd>How the events of the host application become entries.</dd>
+<dt><b>record</b>(Postable $document, string $event): JournalEntry</dt>
+<dd>Posts an event of a document. Repeating it returns the same entry.</dd>
+<dt><b>rerecord</b>(Postable $document, string $event, date|null $reverseOn = null): JournalEntry</dt>
+<dd>Replaces the entry of a document that was edited.</dd>
+<dt><b>unrecord</b>(Model $document, string $event, date|null $on = null): ?JournalEntry</dt>
+<dd>Reverses the entry of a document that was cancelled.</dd>
+<dt><b>recorder</b>(): Recorder</dt>
+<dt><b>reverse</b>(JournalEntry $entry, date|null $on = null, ?string $memo = null, bool $allowSoftClosed = false): JournalEntry</dt>
+<dt><b>balance</b>(account $account, date|null $asOf = null, bool $includeAdjusting = true): Balance</dt>
+<dd><code>$account</code>: an account or its code. <code>$asOf</code>: the last day included, or null for everything posted.</dd>
+<dt><b>openItems</b>(): OpenItems</dt>
+<dd>What parties owe and are owed, and what settles what.</dd>
+<dt><b>documents</b>(): Documents</dt>
+<dd>Invoices, bills and the notes that take them back.</dd>
+<dt><b>parties</b>(): PartyReports</dt>
+<dd>Aging and statements of customers and suppliers.</dd>
+<dt><b>taxReport</b>(date $from, date $to): TaxReport</dt>
+<dt><b>taxes</b>(): Taxes</dt>
+<dt><b>creditLimits</b>(): CreditLimits</dt>
+<dt><b>payments</b>(): Payments</dt>
+<dd>Money from and to customers and suppliers.</dd>
+<dt><b>moneyAccounts</b>(): MoneyAccounts</dt>
+<dd>Cash boxes and bank accounts.</dd>
+<dt><b>transfers</b>(): Transfers</dt>
+<dd>Money between cash boxes and bank accounts.</dd>
+<dt><b>cheques</b>(): Cheques</dt>
+<dd>Cheques from customers and to suppliers, until the bank pays them.</dd>
+<dt><b>custodies</b>(): Custodies</dt>
+<dd>Money that employees have to account for.</dd>
+<dt><b>bankReconciliation</b>(): BankReconciliation</dt>
+<dd>Bank statements, and how they compare with the books.</dd>
+<dt><b>liquidity</b>(): Liquidity</dt>
+<dd>The money that is expected to come and go.</dd>
+<dt><b>consolidation</b>(): Consolidation</dt>
+<dd>The statements of a group of companies, of which this one is the parent.</dd>
+<dt><b>assets</b>(): Assets</dt>
+<dd>Machines, buildings and the like, and their depreciation.</dd>
+<dt><b>loans</b>(): Loans</dt>
+<dd>Loans, their installments and their interest.</dd>
+<dt><b>revaluation</b>(): Revaluation</dt>
+<dd>Foreign balances at the rate of the last day of a period.</dd>
+<dt><b>recurring</b>(): RecurringEntries</dt>
+<dd>Entries that come back, such as the rent.</dd>
+<dt><b>deferrals</b>(): Deferrals</dt>
+<dd>Amounts that belong to several months.</dd>
+<dt><b>allocations</b>(): Allocations</dt>
+<dd>Shared costs, and the cost centers they go to.</dd>
+<dt><b>approvals</b>(): Approvals</dt>
+<dd>Entries that somebody else has to look at before they are posted.</dd>
+<dt><b>budgets</b>(): Budgets</dt>
+<dd>What is planned, compared with what happens.</dd>
+<dt><b>yearEnd</b>(): YearEnd</dt>
+<dd>Closes fiscal years, and reopens them.</dd>
+<dt><b>reports</b>(): Reports</dt>
+<dt><b>incomeStatement</b>(date|null $from, date $to, ?array $dimension = null): IncomeStatement</dt>
+<dd><code>$dimension</code>: a dimension code and a value code.</dd>
+<dt><b>balanceSheet</b>(date $asOf): BalanceSheet</dt>
+<dt><b>trialBalance</b>(date|null $from, date $to): TrialBalance</dt>
+<dt><b>generalLedger</b>(account $account, date|null $from, date $to): GeneralLedger</dt>
+<dt><b>verifier</b>(): LedgerVerifier</dt>
+</dl>
+<h2 id="ledger">Ledger<a class="anchor" href="#ledger" aria-label="Link to this section">#</a></h2>
+<h3 id="books-journal"><code>$books-&gt;journal()</code><a class="anchor" href="#books-journal" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>on</b>(date $date)</dt>
+<dt><b>memo</b>(?string $memo)</dt>
+<dt><b>debit</b>(account $account, Money $amount, ?Model $party = null, rate|null $rate = null, ?Money $base = null, ?string $description = null, array $dimensions = [], date|null $dueOn = null, ?string $reference = null, array $context = [])</dt>
+<dd><code>$account</code>: an account, or the name of an account role. <code>$rate</code>: base currency units per one unit of the amount's currency. <code>$base</code>: the exact base amount, when it is known, instead of a rate. With an amount of zero the line only moves the base value. <code>$dimensions</code>: ['cost_center' =&gt; 'A'], or ratios: ['cost_center' =&gt; ['A' =&gt; 60, 'B' =&gt; 40]]. <code>$context</code>: picks between the account overrides of a role.</dd>
+<dt><b>credit</b>(account $account, Money $amount, ?Model $party = null, rate|null $rate = null, ?Money $base = null, ?string $description = null, array $dimensions = [], date|null $dueOn = null, ?string $reference = null, array $context = [])</dt>
+<dd><code>$account</code>: an account, or the name of an account role. <code>$rate</code>: base currency units per one unit of the amount's currency. <code>$base</code>: the exact base amount, when it is known, instead of a rate. With an amount of zero the line only moves the base value. <code>$dimensions</code>: ['cost_center' =&gt; 'A'], or ratios: ['cost_center' =&gt; ['A' =&gt; 60, 'B' =&gt; 40]]. <code>$context</code>: picks between the account overrides of a role.</dd>
+<dt><b>source</b>(Model $source)</dt>
+<dd>The document in the host application that caused the entry.</dd>
+<dt><b>idempotencyKey</b>(string $key)</dt>
+<dd>Posting twice with the same key returns the first entry.</dd>
+<dt><b>rateType</b>(string $type)</dt>
+<dd>Which kind of exchange rate to look up, instead of the default.</dd>
+<dt><b>opening</b>()</dt>
+<dd>Opening balances may go to control accounts.</dd>
+<dt><b>balanceWith</b>(account $account)</dt>
+<dd>Puts whatever is missing in the base currency on this account. It hides mistakes, so keep it for opening balances and the like. <code>$account</code>: an account, or the name of an account role.</dd>
+<dt><b>adjusting</b>()</dt>
+<dd>Posts to the adjusting period on the last day of the fiscal year.</dd>
+<dt><b>allowSoftClosed</b>()</dt>
+<dt><b>allowControlAccounts</b>()</dt>
+<dt><b>post</b>(): JournalEntry</dt>
+<dt><b>saveDraft</b>(): JournalEntry</dt>
+</dl>
+<h3 id="books-ledger"><code>$books-&gt;ledger()</code><a class="anchor" href="#books-ledger" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>postDraft</b>(JournalEntry $draft, bool $allowSoftClosed = false, bool $allowControlAccounts = false): JournalEntry</dt>
+<dt><b>deleteDraft</b>(JournalEntry $draft)</dt>
+<dt><b>reverse</b>(JournalEntry $entry, date|null $on = null, ?string $memo = null, bool $allowSoftClosed = false): JournalEntry</dt>
+<dd>Posts the mirror image, at the original amounts and rates. Without a date it lands on the original day, or today when that period is closed.</dd>
+</dl>
+<h3 id="books-accounts"><code>$books-&gt;accounts()</code><a class="anchor" href="#books-accounts" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>create</b>(string $code, array|string $name, AccountType $type, account|null $parent = null, ?Side $normalSide = null, ?string $currency = null, bool $group = false, bool $control = false, bool $monetary = false): Account</dt>
+<dd><code>$name</code>: one name per locale, or the name in the current locale. <code>$normalSide</code>: set it for contra accounts such as accumulated depreciation.</dd>
+<dt><b>update</b>(account $account, array $changes): Account</dt>
+<dd><code>$changes</code>: columns of the account.</dd>
+<dt><b>delete</b>(account $account)</dt>
+<dt><b>find</b>(string $code): ?Account</dt>
+<dt><b>resolve</b>(account $account): Account</dt>
+<dd>Accepts an account of this entity, or its code.</dd>
+<dt><b>tree</b>(): array</dt>
+<dd>Every account in tree order, each followed by its descendants.</dd>
+<dt><b>branch</b>(Account $account): array</dt>
+<dd>The ids of an account and everything below it.</dd>
+</dl>
+<h3 id="books-roles"><code>$books-&gt;roles()</code><a class="anchor" href="#books-roles" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>assign</b>(string $role, account $account)</dt>
+<dt><b>override</b>(string $role, account $account, array $when)</dt>
+<dd>Uses another account whenever all the conditions hold, for example ['category' =&gt; 'food', 'branch' =&gt; 'CAIRO'].</dd>
+<dt><b>removeOverride</b>(string $role, array $when)</dt>
+<dt><b>resolve</b>(string $role, array $context = []): Account</dt>
+<dd>The override that matches the most conditions wins. Two that match equally well are an error, not a guess.</dd>
+<dt><b>all</b>(): array</dt>
+</dl>
+<h3 id="books-journals"><code>$books-&gt;journals()</code><a class="anchor" href="#books-journals" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>create</b>(string $code, array|string $name): Journal</dt>
+<dt><b>find</b>(string $code): ?Journal</dt>
+<dt><b>get</b>(string $code): Journal</dt>
+</dl>
+<h3 id="books-dimensions"><code>$books-&gt;dimensions()</code><a class="anchor" href="#books-dimensions" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>create</b>(string $code, array|string $name): Dimension</dt>
+<dt><b>addValue</b>(Dimension|string $dimension, string $code, array|string $name, DimensionValue|string|null $parent = null, bool $group = false): DimensionValue</dt>
+<dt><b>updateValue</b>(Dimension|string $dimension, DimensionValue|string $value, array $changes): DimensionValue</dt>
+<dd><code>$changes</code>: columns of the value.</dd>
+<dt><b>deleteValue</b>(Dimension|string $dimension, DimensionValue|string $value)</dt>
+<dt><b>require</b>(account $account, Dimension|string $dimension)</dt>
+<dd>From now on, every line of the account must name a value.</dd>
+<dt><b>makeOptional</b>(account $account, Dimension|string $dimension)</dt>
+<dt><b>find</b>(string $code): ?Dimension</dt>
+<dt><b>resolve</b>(Dimension|string $dimension): Dimension</dt>
+<dt><b>value</b>(Dimension|string $dimension, DimensionValue|string $value): DimensionValue</dt>
+<dt><b>tree</b>(Dimension|string $dimension): array</dt>
+<dd>Parents come before their children.</dd>
+</dl>
+<h3 id="books-periods"><code>$books-&gt;periods()</code><a class="anchor" href="#books-periods" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>createYear</b>(date $startsOn, int $months = 12, PeriodFrequency $frequency = PeriodFrequency::Monthly, ?string $name = null, PeriodStatus $status = PeriodStatus::Open): FiscalYear</dt>
+<dd>Creates the year with its periods, plus a last adjusting period on the closing day.</dd>
+<dt><b>on</b>(date $date, bool $adjusting = false, bool $lock = false): Period</dt>
+<dd>With $lock, the answer is current even inside an old MySQL snapshot.</dd>
+<dt><b>open</b>(Period $period): Period</dt>
+<dd>Opens a future or soft closed period. A closed one needs reopen().</dd>
+<dt><b>softClose</b>(Period $period): Period</dt>
+<dd>Only entries that explicitly allow it can still be posted.</dd>
+<dt><b>close</b>(Period $period): Period</dt>
+<dt><b>reopen</b>(Period $period, string $reason): Period</dt>
+</dl>
+<h3 id="books-yearend"><code>$books-&gt;yearEnd()</code><a class="anchor" href="#books-yearend" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>close</b>(FiscalYear $year): FiscalYear</dt>
+<dd>Closes every period that is still open, and moves the profit to retained earnings with an entry in the adjusting period. The income statement of the year stays as it was.</dd>
+<dt><b>reopen</b>(FiscalYear $year, string $reason): FiscalYear</dt>
+<dd>Takes the closing entry back and opens the adjusting period. The other periods stay closed: reopen the ones that need a correction.</dd>
+</dl>
+<h3 id="books-rates"><code>$books-&gt;rates()</code><a class="anchor" href="#books-rates" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>set</b>(currency $from, currency $to, mixed $rate, date $date, ?string $type = null, string $source = 'manual', bool $shared = false): ExchangeRate</dt>
+<dd>Stores or corrects the rate of one day. Posted entries keep the rate they were posted with. A shared rate is visible to every entity.</dd>
+<dt><b>find</b>(currency $from, currency $to, date $on, ?string $type = null): ExchangeRate</dt>
+</dl>
+<h3 id="books-features"><code>$books-&gt;features()</code><a class="anchor" href="#books-features" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>enabled</b>(string $key): bool</dt>
+<dd>A feature whose requirements are off is off, whatever its own setting.</dd>
+<dt><b>ensure</b>(string $key)</dt>
+<dt><b>enable</b>(string $key)</dt>
+<dt><b>disable</b>(string $key)</dt>
+<dd>Stops new operations only. Existing data stays readable.</dd>
+<dt><b>all</b>(): array</dt>
+</dl>
+<h3 id="books-verifier"><code>$books-&gt;verifier()</code><a class="anchor" href="#books-verifier" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>problems</b>(): array</dt>
+<dt><b>rebuildBalances</b>()</dt>
+<dd>Rewrites the stored balances from the lines.</dd>
+</dl>
+<h2 id="your-documents">Your documents<a class="anchor" href="#your-documents" aria-label="Link to this section">#</a></h2>
+<h3 id="postingdata"><code>PostingData</code><a class="anchor" href="#postingdata" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>make</b>()</dt>
+<dt><b>on</b>(date $date)</dt>
+<dt><b>currency</b>(currency $currency)</dt>
+<dd>The currency of amounts that are given as plain numbers.</dd>
+<dt><b>party</b>(?Model $party)</dt>
+<dd>The customer, supplier or employee. Control accounts get it on their line.</dd>
+<dt><b>memo</b>(?string $memo)</dt>
+<dt><b>reference</b>(?string $reference)</dt>
+<dd>The number people know the document by.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>Base currency units per one unit of the document's currency, instead of the stored rate of the day.</dd>
+<dt><b>dueOn</b>(date|null $date)</dt>
+<dt><b>dimension</b>(string $dimension, string|array $value)</dt>
+<dd>Applies to every line. An amount can replace it with its own. <code>$value</code>: a value code, or ratios by value code.</dd>
+<dt><b>context</b>(string $key, string $value)</dt>
+<dd>Something that account overrides look at, such as a category or a branch.</dd>
+<dt><b>amount</b>(string $name, Money|int|string|null $amount, ?string $description = null, array $context = [], array $dimensions = [], date|null $dueOn = null)</dt>
+<dd>Repeating a name adds another line, for example one per category. <code>$amount</code>: null and zero add no line.</dd>
+</dl>
+<h3 id="books-rules"><code>$books-&gt;rules()</code><a class="anchor" href="#books-rules" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>define</b>(string $event, array $definition)</dt>
+<dd><code>$definition</code>: see TableRule.</dd>
+<dt><b>templates</b>(): array</dt>
+<dd>The ready-made rules: inventory, factory and payroll. Their files in resources/rules say which amounts each event needs.</dd>
+<dt><b>apply</b>(string $template): array</dt>
+<dd>Defines the rules of a template. An event that has a rule already, of this entity or in the config, keeps it.</dd>
+<dt><b>forget</b>(string $event)</dt>
+<dd>Goes back to the rule in the config, if there is one.</dd>
+</dl>
+<h3 id="books-recorder"><code>$books-&gt;recorder()</code><a class="anchor" href="#books-recorder" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>record</b>(Postable $document, string $event): JournalEntry</dt>
+<dd>Safe to repeat: the same data returns the entry that is already there.</dd>
+<dt><b>rerecord</b>(Postable $document, string $event, date|null $reverseOn = null): JournalEntry</dt>
+<dd>After the document was edited: reverses the entry and posts it again. Does nothing when the amounts did not change.</dd>
+<dt><b>unrecord</b>(Model $document, string $event, date|null $on = null): ?JournalEntry</dt>
+<dd>After the document was cancelled. Returns the reversal, or null when there was nothing to reverse.</dd>
+<dt><b>current</b>(Model $document, string $event): ?JournalEntry</dt>
+<dd>The entry of the event that is still in force.</dd>
+</dl>
+<h2 id="invoices-and-payments">Invoices and payments<a class="anchor" href="#invoices-and-payments" aria-label="Link to this section">#</a></h2>
+<h3 id="books-documents"><code>$books-&gt;documents()</code><a class="anchor" href="#books-documents" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>invoice</b>(Model $customer, currency|null $currency = null): DocumentBuilder</dt>
+<dd><code>$currency</code>: the base currency when null.</dd>
+<dt><b>bill</b>(Model $supplier, currency|null $currency = null): DocumentBuilder</dt>
+<dt><b>creditNote</b>(Document|Model $for, currency|null $currency = null): DocumentBuilder</dt>
+<dd>For one invoice, whose currency and rate it takes and which it settles as far as that is open, or for a customer in general.</dd>
+<dt><b>debitNote</b>(Document|Model $for, currency|null $currency = null): DocumentBuilder</dt>
+<dt><b>issue</b>(DocumentRequest $request): Document</dt>
+<dt><b>void</b>(Document $document, date|null $on = null): Document</dt>
+<dd>Cancels a document that should not have been issued, by reversing its entry. Undo its payments and void its notes first.</dd>
+</dl>
+<h3 id="a-document-before-issue">A document before issue()<a class="anchor" href="#a-document-before-issue" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>on</b>(date $date)</dt>
+<dt><b>dueOn</b>(date $date)</dt>
+<dd>Without it the document is due on its own date.</dd>
+<dt><b>installments</b>(array $shares)</dt>
+<dd>Splits the total over several due dates. <code>$shares</code>: what falls due on each date, as parts of the whole: [date =&gt; 50, date =&gt; 50].</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>Base currency units per one unit of the document's currency, instead of the stored rate of the day.</dd>
+<dt><b>line</b>(string $description, string $unitPrice, string $quantity = '1', account|null $account = null, Money|string|null $discount = null, array $taxes = [], array $dimensions = [], array $context = [])</dt>
+<dd><code>$unitPrice</code>: may have more decimals than the currency. <code>$account</code>: an account or an account role; sales without one go to the usual role. <code>$discount</code>: an amount, or a percentage such as "10%". <code>$taxes</code>: in the order they are charged. <code>$context</code>: picks between the overrides of an account role.</dd>
+<dt><b>discount</b>(Money|string $discount)</dt>
+<dd>Off the whole document, before taxes. The lines share it. <code>$discount</code>: an amount, or a percentage such as "10%".</dd>
+<dt><b>pricesIncludeTax</b>(bool $include = true)</dt>
+<dt><b>reference</b>(?string $reference)</dt>
+<dd>The supplier's own number on a purchase. Each can be entered once.</dd>
+<dt><b>memo</b>(?string $memo)</dt>
+<dt><b>source</b>(Model $source)</dt>
+<dd>The document's own record in the host application.</dd>
+<dt><b>idempotencyKey</b>(string $key)</dt>
+<dd>Issuing twice with the same key returns the first document.</dd>
+<dt><b>ignoreCreditLimit</b>()</dt>
+<dt><b>preview</b>(): CalculatedDocument</dt>
+<dd>The amounts it would be issued with, for showing a draft.</dd>
+<dt><b>issue</b>(): Document</dt>
+</dl>
+<h3 id="books-taxes"><code>$books-&gt;taxes()</code><a class="anchor" href="#books-taxes" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>create</b>(string $code, array|string $name, string $percent, date $from, ?string $salesRole = 'vat_output', ?string $purchaseRole = 'vat_input', bool $includedInBase = false): Tax</dt>
+<dd>A tax that is added to documents, such as VAT. <code>$percent</code>: "14" is fourteen percent. <code>$salesRole</code>: the account role it is collected in, null when it is never charged on sales. <code>$purchaseRole</code>: the account role it is recovered from, null when it cannot be recovered and is part of the cost. <code>$includedInBase</code>: taxes after it on the same line are charged on top of it.</dd>
+<dt><b>createWithheld</b>(string $code, array|string $name, string $percent, date $from, ?string $salesRole = 'withholding_receivable', ?string $purchaseRole = 'withholding_payable'): Tax</dt>
+<dd>A tax that the payer keeps back, such as withholding tax.</dd>
+<dt><b>setRate</b>(Tax|string $tax, string $percent, date $from): TaxRate</dt>
+<dd>Sets the rate from a day on. Issued documents keep what they were charged.</dd>
+<dt><b>setActive</b>(Tax|string $tax, bool $active): Tax</dt>
+<dd>A retired tax stays on the documents that have it.</dd>
+<dt><b>all</b>(): Collection</dt>
+<dt><b>rateOn</b>(Tax|string $tax, date $date): string</dt>
+<dd>The percentage that applies on a day.</dd>
+<dt><b>withheld</b>(Tax|string $tax, Money $taxable, date $date): Money</dt>
+<dd>How much of a payment to keep back. Pass it to PaymentBuilder::deduct(). <code>$taxable</code>: what it is charged on, usually the net amount of the documents.</dd>
+</dl>
+<h3 id="books-creditlimits"><code>$books-&gt;creditLimits()</code><a class="anchor" href="#books-creditlimits" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>set</b>(Model $customer, ?Money $limit)</dt>
+<dd><code>$limit</code>: null removes it.</dd>
+<dt><b>of</b>(Model $customer): ?Money</dt>
+<dt><b>used</b>(Model $customer): Money</dt>
+<dd>What a customer owes now, less credits and advances.</dd>
+</dl>
+<h3 id="books-payments"><code>$books-&gt;payments()</code><a class="anchor" href="#books-payments" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>receive</b>(Model $customer, Money $amount): PaymentBuilder</dt>
+<dt><b>pay</b>(Model $supplier, Money $amount): PaymentBuilder</dt>
+<dt><b>refundTo</b>(Model $customer, Money $amount): PaymentBuilder</dt>
+<dd>Gives a customer money back, for a credit note or an advance.</dd>
+<dt><b>refundFrom</b>(Model $supplier, Money $amount): PaymentBuilder</dt>
+<dt><b>void</b>(Payment $payment, date|null $on = null): Payment</dt>
+<dd>After a mistake or a returned transfer: opens everything it settled again and reverses its entry. A payment by cheque ends with its cheque.</dd>
+</dl>
+<h3 id="a-payment-before-post">A payment before post()<a class="anchor" href="#a-payment-before-post" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>on</b>(date $date)</dt>
+<dt><b>through</b>(account $account)</dt>
+<dd>The cash or bank account the money moved through. <code>$account</code>: an account, or the name of an account role.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>Base currency units per one unit of the payment's currency, instead of the stored rate of the day.</dd>
+<dt><b>against</b>(Model $target, ?Money $amount = null, ?Money $paying = null)</dt>
+<dd>What it settles. Without an amount, as much as is open and paid for. <code>$target</code>: an open item, a journal entry, or any document that has entries. <code>$amount</code>: in the currency of the target. <code>$paying</code>: what the payer and you agreed it takes from the payment, when that is in another currency; otherwise the rate of the day decides.</dd>
+<dt><b>settleOldest</b>()</dt>
+<dd>Uses what is left for the oldest open items in the same currency.</dd>
+<dt><b>deduct</b>(account $account, Money $amount, ?string $description = null, array $dimensions = [])</dt>
+<dd>Something that was settled without reaching the bank, such as bank charges, withheld tax or a discount. <code>$account</code>: an account, or the name of an account role.</dd>
+<dt><b>reference</b>(?string $reference)</dt>
+<dd>The number people know it by, such as a transfer or a cheque number.</dd>
+<dt><b>memo</b>(?string $memo)</dt>
+<dt><b>source</b>(Model $source)</dt>
+<dd>The payment's own record in the host application.</dd>
+<dt><b>idempotencyKey</b>(string $key)</dt>
+<dd>Posting twice with the same key returns the first payment.</dd>
+<dt><b>post</b>(): Payment</dt>
+</dl>
+<h3 id="books-openitems"><code>$books-&gt;openItems()</code><a class="anchor" href="#books-openitems" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>of</b>(Model $party, ?Side $side = null, currency|null $currency = null, ?Account $account = null): Collection</dt>
+<dd>What is still open for a party, first due first.</dd>
+<dt><b>behind</b>(Model $target): Collection</dt>
+<dd>The items behind an entry, or behind all the entries of a document.</dd>
+<dt><b>settle</b>(OpenItem $one, OpenItem $other, ?Money $amount = null, date|null $on = null): array</dt>
+<dd>Matches two opposite items of one party, by default as far as they go. Items on different accounts, such as an advance and an invoice, are first brought together by an entry. When the two were worth something else in the base currency, the difference is posted as an exchange gain or loss.</dd>
+<dt><b>undo</b>(Settlement $settlement, date|null $on = null)</dt>
+<dd>Opens both items again, and reverses what the settlement posted.</dd>
+<dt><b>release</b>(JournalEntry $entry, date|null $on = null, ?JournalEntry $with = null)</dt>
+<dd>Undoes every settlement that an entry took part in, so that it can be reversed. <code>$with</code>: only the settlements with this entry.</dd>
+</dl>
+<h3 id="books-parties"><code>$books-&gt;parties()</code><a class="anchor" href="#books-parties" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>receivablesAging</b>(date $asOf, currency|null $currency = null, array $days = [30, 60, 90]): Aging</dt>
+<dd><code>$currency</code>: only what is in this currency, shown in it; everything in the base currency when null. <code>$days</code>: where each bucket of overdue days ends.</dd>
+<dt><b>payablesAging</b>(date $asOf, currency|null $currency = null, array $days = [30, 60, 90]): Aging</dt>
+<dt><b>statement</b>(Model $party, date|null $from, date $to, currency|null $currency = null): PartyStatement</dt>
+<dd>Everything between you and one party, as a customer and as a supplier. <code>$currency</code>: only what is in this currency, shown in it; everything in the base currency when null.</dd>
+</dl>
+<h2 id="treasury">Treasury<a class="anchor" href="#treasury" aria-label="Link to this section">#</a></h2>
+<h3 id="books-moneyaccounts"><code>$books-&gt;moneyAccounts()</code><a class="anchor" href="#books-moneyaccounts" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>openCash</b>(account $account, currency|null $currency = null): MoneyAccount</dt>
+<dd>A cash box, which can never hold less than nothing. <code>$account</code>: an account, or the name of an account role. <code>$currency</code>: the base currency when null.</dd>
+<dt><b>openBank</b>(account $account, currency|null $currency = null, ?string $bank = null, ?string $number = null, ?Money $overdraft = null): MoneyAccount</dt>
+<dd><code>$account</code>: an account, or the name of an account role. <code>$currency</code>: the base currency when null. <code>$overdraft</code>: how far below zero it may go, or null for no limit.</dd>
+<dt><b>limitOverdraft</b>(account $account, ?Money $overdraft): MoneyAccount</dt>
+<dd>How far below zero it may go from now on. <code>$overdraft</code>: null for no limit.</dd>
+<dt><b>remove</b>(account $account)</dt>
+<dd>Forgets that an account is a cash box or a bank account, such as after a mistake. The ledger account stays.</dd>
+<dt><b>get</b>(account $account): MoneyAccount</dt>
+<dd><code>$account</code>: or the name of an account role.</dd>
+<dt><b>all</b>(?MoneyAccountKind $kind = null): Collection</dt>
+<dt><b>balance</b>(account $account, date|null $asOf = null): Money</dt>
+<dd>What it holds in its own currency, below zero when it is overdrawn. <code>$asOf</code>: the last day included, or null for everything posted.</dd>
+</dl>
+<h3 id="books-transfers"><code>$books-&gt;transfers()</code><a class="anchor" href="#books-transfers" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>send</b>(Money $amount): TransferBuilder</dt>
+<dt><b>arrive</b>(Transfer $transfer, date $on, ?Money $received = null, rate|null $rate = null): Transfer</dt>
+<dd>Brings in money that was sent earlier. A change in the rate since then is an exchange gain or loss. <code>$received</code>: what really arrived, or null for all of it at the rate of the day. <code>$rate</code>: base currency units per one unit of what arrived.</dd>
+<dt><b>void</b>(Transfer $transfer, date|null $on = null): Transfer</dt>
+<dd>Takes back a transfer that did not happen.</dd>
+</dl>
+<h3 id="a-transfer-before-post">A transfer before post()<a class="anchor" href="#a-transfer-before-post" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>from</b>(account $account)</dt>
+<dd><code>$account</code>: or the name of an account role.</dd>
+<dt><b>to</b>(account $account)</dt>
+<dd><code>$account</code>: or the name of an account role.</dd>
+<dt><b>receiving</b>(Money $amount)</dt>
+<dd>What really arrived. In another currency it shows the price the bank gave; the difference from the rate of the day is an exchange gain or loss. In the same currency, what is missing is a bank charge.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>Base currency units per one unit of the foreign currency that is sent, or else of the one that is received, instead of the stored rate of the day.</dd>
+<dt><b>fee</b>(Money $amount, account $account = 'bank_charges', array $dimensions = [])</dt>
+<dd>What the sender paid on top of the amount. <code>$account</code>: an account, or the name of an account role.</dd>
+<dt><b>inTransit</b>()</dt>
+<dd>It takes days: the money waits on the cash_in_transit role until Transfers::arrive().</dd>
+<dt><b>post</b>(): Transfer</dt>
+</dl>
+<h3 id="books-cheques"><code>$books-&gt;cheques()</code><a class="anchor" href="#books-cheques" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>receive</b>(Model $customer, Money $amount): ChequeBuilder</dt>
+<dd>A cheque from a customer.</dd>
+<dt><b>issue</b>(Model $supplier, Money $amount): ChequeBuilder</dt>
+<dd>A cheque to a supplier.</dd>
+<dt><b>refundTo</b>(Model $customer, Money $amount): ChequeBuilder</dt>
+<dd>A cheque that gives a customer money back.</dd>
+<dt><b>refundFrom</b>(Model $supplier, Money $amount): ChequeBuilder</dt>
+<dd>A cheque from a supplier who gives money back.</dd>
+<dt><b>deposit</b>(Cheque $cheque, account $bank, date $on): Cheque</dt>
+<dd>Hands an incoming cheque to the bank for collection. The books change when the bank pays. <code>$bank</code>: or the name of an account role.</dd>
+<dt><b>collect</b>(Cheque $cheque, date $on, account|null $into = null, ?Money $fee = null, rate|null $rate = null): Cheque</dt>
+<dd>The money of an incoming cheque arrived. <code>$into</code>: where, when it was not deposited first. <code>$fee</code>: what the bank kept. <code>$rate</code>: base currency units per one unit of the cheque's currency.</dd>
+<dt><b>clear</b>(Cheque $cheque, date $on, ?Money $fee = null, rate|null $rate = null): Cheque</dt>
+<dd>Our bank paid an outgoing cheque. <code>$fee</code>: what the bank took on top. <code>$rate</code>: base currency units per one unit of the cheque's currency.</dd>
+<dt><b>endorse</b>(Cheque $cheque, Model $supplier, date $on, ?Closure $settle = null): Cheque</dt>
+<dd>Pays a supplier with a cheque of a customer. <code>$settle</code>: says what it settles, such as fn ($payment) =&gt; $payment-&gt;against($bill).</dd>
+<dt><b>bounce</b>(Cheque $cheque, date $on, ?Money $fee = null): Cheque</dt>
+<dd>The bank refused it, even after it was paid or passed on. Whatever it settled is open again, for the customer and for the supplier. <code>$fee</code>: what the bank charged us for it.</dd>
+<dt><b>giveBack</b>(Cheque $cheque, date $on): Cheque</dt>
+<dd>Gives an incoming cheque back to whoever wrote it. What it settled is open again.</dd>
+<dt><b>cancel</b>(Cheque $cheque, date $on): Cheque</dt>
+<dd>Takes back an outgoing cheque that the bank has not paid. What it settled is open again.</dd>
+<dt><b>reopen</b>(Cheque $cheque, date $on): Cheque</dt>
+<dd>Undoes the way it went since it was received or issued, such as when it comes back from the bank or a supplier unpaid but still good, or when a step was entered by mistake.</dd>
+<dt><b>open</b>(?ChequeDirection $direction = null, date|null $dueBy = null): Collection</dt>
+<dd>Cheques whose money still has to move, first due first. <code>$dueBy</code>: only what is due until that day.</dd>
+</dl>
+<h3 id="a-cheque-before-post">A cheque before post()<a class="anchor" href="#a-cheque-before-post" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>number</b>(string $number)</dt>
+<dt><b>bank</b>(?string $bank)</dt>
+<dd>The bank an incoming cheque is drawn on.</dd>
+<dt><b>due</b>(date $date)</dt>
+<dd>The date written on the cheque, or else the day it changed hands.</dd>
+<dt><b>from</b>(account $account)</dt>
+<dd>The bank account an outgoing cheque is drawn on. <code>$account</code>: or the name of an account role.</dd>
+<dt><b>on</b>(date $date)</dt>
+<dd>The day it changed hands.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dt><b>against</b>(Model $target, ?Money $amount = null, ?Money $paying = null)</dt>
+<dt><b>settleOldest</b>()</dt>
+<dt><b>deduct</b>(account $account, Money $amount, ?string $description = null, array $dimensions = [])</dt>
+<dt><b>memo</b>(?string $memo)</dt>
+<dt><b>source</b>(Model $source)</dt>
+<dt><b>idempotencyKey</b>(string $key)</dt>
+<dt><b>post</b>(): Cheque</dt>
+</dl>
+<h3 id="books-custodies"><code>$books-&gt;custodies()</code><a class="anchor" href="#books-custodies" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>give</b>(Model $employee, Money $amount): CustodyBuilder</dt>
+<dt><b>settle</b>(Custody $custody): CustodySettlementBuilder</dt>
+<dd>Accounts for a custody, in full or in part.</dd>
+<dt><b>void</b>(Custody $custody, date|null $on = null): Custody</dt>
+<dd>Takes back a custody that was never given. Void its settlements first.</dd>
+<dt><b>voidSettlement</b>(CustodySettlement $settlement, date|null $on = null): CustodySettlement</dt>
+<dt><b>outstanding</b>(Custody $custody): Money</dt>
+<dd>What the employee still has to account for.</dd>
+<dt><b>open</b>(?Model $employee = null): Collection</dt>
+<dd>Custodies that are not fully settled, first due first.</dd>
+</dl>
+<h3 id="a-custody-before-post">A custody before post()<a class="anchor" href="#a-custody-before-post" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>from</b>(account $account)</dt>
+<dd><code>$account</code>: or the name of an account role.</dd>
+<dt><b>due</b>(date $date)</dt>
+<dd>When it should be settled, or else the day it was given.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>Base currency units per one unit of its currency, instead of the stored rate of the day.</dd>
+<dt><b>post</b>(): Custody</dt>
+</dl>
+<h3 id="a-settlement-before-post">A settlement before post()<a class="anchor" href="#a-settlement-before-post" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>spend</b>(account $account, Money $amount, ?string $description = null, array $dimensions = [], ?Model $party = null)</dt>
+<dd>What the money went to: an expense, a tax, a supplier or a deduction from the salary. <code>$account</code>: an account, or the name of an account role. <code>$party</code>: whose account it is, when the account needs one.</dd>
+<dt><b>returning</b>(Money $amount)</dt>
+<dd>What came back unspent.</dd>
+<dt><b>reimburse</b>()</dt>
+<dd>Pays back whatever the employee spent on top. Without it, spending more than is left is refused.</dd>
+<dt><b>through</b>(account $account)</dt>
+<dd>Where money comes back to or is paid back from, when that is not where the custody came from. <code>$account</code>: or the name of an account role.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>What a reimbursement is worth: base currency units per one unit of its currency, instead of the stored rate of the day.</dd>
+<dt><b>post</b>(): CustodySettlement</dt>
+</dl>
+<h3 id="books-bankreconciliation"><code>$books-&gt;bankReconciliation()</code><a class="anchor" href="#books-bankreconciliation" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>import</b>(account $account, date $from, date $to, Money $opening, Money $closing, array $rows, ?string $reference = null): BankStatement</dt>
+<dd>Stores a statement. The first one of an account also confirms the entries from before it, if they add up to its opening balance. <code>$account</code>: or the name of an account role. <code>$rows</code>: see StatementCsv to read them from a file.</dd>
+<dt><b>matchOpening</b>(BankStatement $statement, array $except = []): Reconciliation</dt>
+<dd>Says which entries from before the first statement its opening balance covers: all of them but the ones that were still on their way.</dd>
+<dt><b>autoMatch</b>(BankStatement $statement, ?int $days = null): array</dt>
+<dd>Matches whatever leaves no doubt: the same amount with the same reference, or else the same amount within some days, when there is only one candidate on each side. An entry and its reversal cancel each other. <code>$days</code>: how far apart the bank and the books may be, or null for the config.</dd>
+<dt><b>match</b>(BankStatement $statement, BankStatementLine|array $lines, JournalLine|JournalEntry|array $books): Reconciliation</dt>
+<dd>Matches by hand. Any number of lines on both sides, as long as they add up to the same amount. <code>$books</code>: an entry stands for its lines on the account.</dd>
+<dt><b>unmatch</b>(Reconciliation $reconciliation)</dt>
+<dt><b>record</b>(BankStatementLine $line, account $account, ?Model $party = null, array $dimensions = [], rate|null $rate = null, date|null $on = null, ?string $memo = null): JournalEntry</dt>
+<dd>Posts what only the bank knew, such as a charge or interest, and matches it. <code>$account</code>: what it was for: an account, or the name of an account role. <code>$party</code>: whose account it is, when the account needs one. <code>$on</code>: another day than the bank's, such as when the period is closed.</dd>
+<dt><b>report</b>(BankStatement $statement): ReconciliationReport</dt>
+<dd>How the bank and the books differ, and why.</dd>
+<dt><b>complete</b>(BankStatement $statement): BankStatement</dt>
+<dd>Closes a statement when nothing on it is left to explain.</dd>
+<dt><b>reopen</b>(BankStatement $statement): BankStatement</dt>
+<dd>Allows changes to a completed statement again, the newest one first.</dd>
+<dt><b>discard</b>(BankStatement $statement)</dt>
+<dd>Removes the newest statement, such as when the wrong file was imported. Entries that were posted from it stay in the books.</dd>
+</dl>
+<h3 id="books-liquidity"><code>$books-&gt;liquidity()</code><a class="anchor" href="#books-liquidity" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>forecast</b>(date $until, Frequency $by = Frequency::Weekly, date|null $on = null): LiquidityForecast</dt>
+<dd>Foreign money counts at the rate of the first day. <code>$on</code>: the day it starts from, or null for today. Invoices, cheques and loans count as they are now.</dd>
+</dl>
+<h2 id="assets-and-loans">Assets and loans<a class="anchor" href="#assets-and-loans" aria-label="Link to this section">#</a></h2>
+<h3 id="books-assets"><code>$books-&gt;assets()</code><a class="anchor" href="#books-assets" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>acquire</b>(string $name, Money $cost): AssetBuilder</dt>
+<dd>Starts a new asset. Without a method of depreciation it keeps its value, as land does.</dd>
+<dt><b>improve</b>(Asset $asset, Money $cost, date $on, account|null $payFrom = null, rate|null $rate = null): Asset</dt>
+<dd>A part or an improvement that is worth more than a repair. It is spread over the life that is left. <code>$payFrom</code>: an account or the name of an account role, or null when it is in the books already. <code>$rate</code>: base currency units per one unit of a foreign cost.</dd>
+<dt><b>depreciate</b>(date|null $until = null): ScheduledRun</dt>
+<dd>Posts every month that has ended. An asset that fails waits for the next run and does not hold up the others. <code>$until</code>: the last day to post, or null for today.</dd>
+<dt><b>produce</b>(Asset $asset, int $units, date $on): Asset</dt>
+<dd>Posts what an asset costs that is depreciated by what it makes. <code>$units</code>: since the last time.</dd>
+<dt><b>change</b>(Asset $asset, ?int $life = null, ?Money $residual = null, ?string $percent = null, account|null $expenseAccount = null, ?array $dimensions = null): Asset</dt>
+<dd>Another idea of what is still to come. What was depreciated so far stays as it is. <code>$life</code>: in months from the first day it is depreciated, or in units. <code>$residual</code>: in the base currency. <code>$percent</code>: a year, of a declining balance. <code>$expenseAccount</code>: an account, or the name of an account role.</dd>
+<dt><b>revalue</b>(Asset $asset, Money $worth, date $on): Asset</dt>
+<dd>Gives an asset another value. More than it was goes to equity, after making up for what was lost before. Less than it was takes that away again, and the rest is a loss. <code>$worth</code>: what it is worth now, in the base currency.</dd>
+<dt><b>sell</b>(Asset $asset, Money $price, date $on, account $into = 'asset_disposals', rate|null $rate = null): Asset</dt>
+<dd>Sells an asset. With an invoice, the price waits on the asset_disposals role: let a line of the invoice go there, so that it comes out at zero. <code>$price</code>: without taxes. <code>$into</code>: where the money went: an account, or the name of an account role. <code>$rate</code>: base currency units per one unit of a foreign price.</dd>
+<dt><b>scrap</b>(Asset $asset, date $on): Asset</dt>
+<dd>Throws an asset away. What it was still worth is a loss.</dd>
+<dt><b>undo</b>(Asset $asset, date|null $on = null): Asset</dt>
+<dd>Takes back the last thing that happened to an asset. Do it again for the one before. <code>$on</code>: the day itself when null, or the first open one after it.</dd>
+<dt><b>value</b>(Asset $asset, date|null $asOf = null): AssetValue</dt>
+<dd><code>$asOf</code>: the last day included, or null for everything that happened.</dd>
+<dt><b>schedule</b>(Asset $asset): array</dt>
+<dd>What is still to be posted, up to the end of its life.</dd>
+<dt><b>register</b>(date|null $asOf = null): AssetRegister</dt>
+<dd>Every asset on one day, and what it is worth. <code>$asOf</code>: the last day included, or null for today.</dd>
+<dt><b>query</b>(): Builder</dt>
+</dl>
+<h3 id="an-asset-before-payfrom-or-register">An asset before payFrom() or register()<a class="anchor" href="#an-asset-before-payfrom-or-register" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>number</b>(string $number)</dt>
+<dd>The number on its tag, instead of the next one.</dd>
+<dt><b>category</b>(?string $category)</dt>
+<dt><b>accounts</b>(account $account = AccountRoles::FIXED_ASSETS, account $depreciation = AccountRoles::ACCUMULATED_DEPRECIATION, account $expense = AccountRoles::DEPRECIATION_EXPENSE)</dt>
+<dd>Where it is kept, instead of the usual roles. <code>$account</code>: its cost: an account, or the name of an account role. <code>$depreciation</code>: where the depreciation adds up. <code>$expense</code>: what the depreciation costs.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>Base currency units per one unit of the foreign currency it was bought in, instead of the stored rate of the day. It keeps that value.</dd>
+<dt><b>worth</b>(Money $base)</dt>
+<dd>What it cost in the base currency, when that is known, instead of a rate.</dd>
+<dt><b>straightLine</b>(int $months)</dt>
+<dd><code>$months</code>: that are left from the first day it is depreciated.</dd>
+<dt><b>decliningBalance</b>(string $percent, int $months)</dt>
+<dd><code>$percent</code>: a year, of what is left: '25'. <code>$months</code>: that are left from the first day it is depreciated.</dd>
+<dt><b>byUnits</b>(int $units)</dt>
+<dd><code>$units</code>: it makes in its whole life, see Assets::produce().</dd>
+<dt><b>byDay</b>()</dt>
+<dd>Counts the days of a month, for an asset that starts or ends in the middle of it. Otherwise the first month counts whole, and the one it is disposed of in not at all, unless that is on its last day.</dd>
+<dt><b>residual</b>(Money $residual)</dt>
+<dd>What it will still be worth at the end, in the base currency.</dd>
+<dt><b>startingOn</b>(date $date)</dt>
+<dd>The first day it is depreciated, instead of the day it was bought.</dd>
+<dt><b>alreadyDepreciated</b>(Money $amount, int $units = 0)</dt>
+<dd>What was depreciated before it came into these books, in the base currency. The opening balances have it already. <code>$units</code>: it made until then.</dd>
+<dt><b>dimensions</b>(array $dimensions)</dt>
+<dd><code>$dimensions</code>: of its depreciation, see JournalBuilder::debit().</dd>
+<dt><b>payFrom</b>(account $account): Asset</dt>
+<dd>Posts the purchase. <code>$account</code>: what it was paid from: an account, or the name of an account role.</dd>
+<dt><b>register</b>(): Asset</dt>
+<dd>Its cost is in the books already, through a bill or the opening balances.</dd>
+</dl>
+<h3 id="books-loans"><code>$books-&gt;loans()</code><a class="anchor" href="#books-loans" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>borrow</b>(string $name, Money $amount, LoanTerms $terms): LoanBuilder</dt>
+<dd><code>$name</code>: its own within the entity.</dd>
+<dt><b>lend</b>(string $name, Money $amount, LoanTerms $terms): LoanBuilder</dt>
+<dd><code>$name</code>: its own within the entity.</dd>
+<dt><b>pay</b>(Loan $loan): LoanPaymentBuilder</dt>
+<dd>Money that is paid back. For a loan you gave, that is money you get.</dd>
+<dt><b>reschedule</b>(Loan $loan, LoanTerms $terms, date $on): Loan</dt>
+<dd>Another plan for what is left, for example because the interest of the bank changed. Interest up to that day is still due, with the first installment.</dd>
+<dt><b>accrue</b>(date|null $until = null): ScheduledRun</dt>
+<dd>Posts the interest of every month that has ended and was not paid yet. A loan that fails waits for the next run and does not hold up the others. <code>$until</code>: the last day to post, or null for today.</dd>
+<dt><b>undo</b>(Loan $loan, date|null $on = null): Loan</dt>
+<dd>Takes back the last thing that happened to a loan. Do it again for the one before. <code>$on</code>: the day itself when null, or the first open one after it.</dd>
+<dt><b>state</b>(Loan $loan): LoanState</dt>
+<dd>What it still owes, and when.</dd>
+<dt><b>report</b>(date|null $on = null): LoanReport</dt>
+<dd>Every loan that is not paid back yet. <code>$on</code>: what is overdue on this day, and what is due in the year after it, or null for today.</dd>
+<dt><b>query</b>(): Builder</dt>
+</dl>
+<h3 id="loanterms"><code>LoanTerms</code><a class="anchor" href="#loanterms" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>annuity</b>(string $percent, int $installments, int $every = 1, date|null $firstDueOn = null)</dt>
+<dd>Installments of the same amount. <code>$percent</code>: a year. <code>$every</code>: months between two installments. <code>$firstDueOn</code>: instead of one such period after the start.</dd>
+<dt><b>equalPrincipal</b>(string $percent, int $installments, int $every = 1, date|null $firstDueOn = null)</dt>
+<dd>The same principal every time, with interest on what is left. <code>$percent</code>: a year. <code>$every</code>: months between two installments. <code>$firstDueOn</code>: instead of one such period after the start.</dd>
+<dt><b>bullet</b>(string $percent, int $installments = 1, int $every = 1, date|null $firstDueOn = null)</dt>
+<dd>Interest on the way, and the whole principal with the last installment. <code>$percent</code>: a year. <code>$every</code>: months between two installments. <code>$firstDueOn</code>: instead of one such period after the start.</dd>
+<dt><b>flat</b>(string $percent, int $installments, int $every = 1, date|null $firstDueOn = null)</dt>
+<dd>The same principal every time, with interest on the whole amount. <code>$percent</code>: a year. <code>$every</code>: months between two installments. <code>$firstDueOn</code>: instead of one such period after the start.</dd>
+<dt><b>custom</b>(array $installments)</dt>
+<dd>The plan of the lender: when, how much principal and how much interest.</dd>
+</dl>
+<h3 id="a-loan-before-through-or-register">A loan before through() or register()<a class="anchor" href="#a-loan-before-through-or-register" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>accounts</b>(account|null $account = null, account|null $accrued = null, account|null $interest = null)</dt>
+<dd>Where it is kept, instead of the usual roles. <code>$account</code>: the principal: an account, or the name of an account role. <code>$accrued</code>: interest that waits to be paid. <code>$interest</code>: what the interest costs or earns.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>Base currency units per one unit of a foreign loan, instead of the stored rate of the day.</dd>
+<dt><b>fee</b>(Money $amount, account $account = 'bank_charges', array $dimensions = [])</dt>
+<dd>What the bank kept for itself, or what sending the money cost. <code>$account</code>: an account, or the name of an account role.</dd>
+<dt><b>dimensions</b>(array $dimensions)</dt>
+<dd><code>$dimensions</code>: of its interest, see JournalBuilder::debit().</dd>
+<dt><b>through</b>(account $account): Loan</dt>
+<dd>Posts the money that comes in, or goes out when it is lent. <code>$account</code>: or the name of an account role. It holds the currency of the loan, or the base currency.</dd>
+<dt><b>register</b>(): Loan</dt>
+<dd>The principal is in the books already, through the opening balances or a bill. The terms are about what is left of it on that day.</dd>
+</dl>
+<h3 id="a-loan-payment-before-through">A loan payment before through()<a class="anchor" href="#a-loan-payment-before-through" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>amount</b>(Money $amount)</dt>
+<dd>Pays this much of what is overdue and of the next installment: of each the interest first, and then the principal.</dd>
+<dt><b>interest</b>(Money $interest)</dt>
+<dd>The interest the bank really took for the installment, when that is not what the plan says.</dd>
+<dt><b>early</b>(Money $principal, ?LoanTerms $then = null)</dt>
+<dd>Pays back a part of the principal before its time. What is left is spread over the same days again, or over new terms.</dd>
+<dt><b>everything</b>()</dt>
+<dd>Pays back everything, with the interest up to that day.</dd>
+<dt><b>rate</b>(rate|null $rate)</dt>
+<dd>Base currency units per one unit of a foreign loan, instead of the stored rate of the day.</dd>
+<dt><b>fee</b>(Money $amount, account $account = 'bank_charges', array $dimensions = [])</dt>
+<dd>What the bank took on top of it, such as a fine. <code>$account</code>: an account, or the name of an account role.</dd>
+<dt><b>through</b>(account $account): LoanMovement</dt>
+<dd><code>$account</code>: or the name of an account role. It holds the currency of the loan, or the base currency.</dd>
+</dl>
+<h2 id="closing-and-control">Closing and control<a class="anchor" href="#closing-and-control" aria-label="Link to this section">#</a></h2>
+<h3 id="books-recurring"><code>$books-&gt;recurring()</code><a class="anchor" href="#books-recurring" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>create</b>(string $name, JournalBuilder $entry, Frequency $frequency = Frequency::Monthly, int $every = 1, date|null $until = null, ?int $times = null, bool $asDraft = false): RecurringEntry</dt>
+<dd><code>$name</code>: its own within the entity. <code>$entry</code>: what to post. Its date is the first day. <code>$every</code>: 3 with a monthly frequency is once in a quarter. <code>$until</code>: the last day it may fall on. <code>$times</code>: how often in all, instead of $until. <code>$asDraft</code>: leaves the entries for a person to post.</dd>
+<dt><b>change</b>(RecurringEntry $recurring, JournalBuilder $entry): RecurringEntry</dt>
+<dd>Posts something else from the next day on, such as a higher rent. The days themselves stay, whatever the date of $entry.</dd>
+<dt><b>pause</b>(RecurringEntry $recurring): RecurringEntry</dt>
+<dt><b>resume</b>(RecurringEntry $recurring, date $from): RecurringEntry</dt>
+<dd><code>$from</code>: days before this one are skipped.</dd>
+<dt><b>skip</b>(RecurringEntry $recurring): RecurringEntry</dt>
+<dd>Leaves out the next day, for example because its period has closed.</dd>
+<dt><b>run</b>(date|null $until = null): ScheduledRun</dt>
+<dd>Posts everything that is due, or submits it when it needs approval. One that fails waits for the next run and does not hold up the others. <code>$until</code>: the last day to post, or null for today.</dd>
+<dt><b>query</b>(): Builder</dt>
+</dl>
+<h3 id="books-deferrals"><code>$books-&gt;deferrals()</code><a class="anchor" href="#books-deferrals" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>create</b>(string $name, DeferralKind $kind, account $account, Money $amount, date $from, date $to, Spread $spread = Spread::Monthly, account|null $holding = null, rate|null $rate = null, ?Money $base = null, array $dimensions = []): Deferral</dt>
+<dd><code>$name</code>: its own within the entity. <code>$account</code>: the expense or revenue account, or the name of an account role. <code>$from</code>: the first day it is about. <code>$to</code>: the last day it is about. <code>$holding</code>: instead of the usual balance sheet account of its kind. <code>$rate</code>: of what was paid in a foreign currency, instead of the stored one of the first day. <code>$base</code>: what was paid in the base currency, when it is known, instead of a rate. <code>$dimensions</code>: of the expense or revenue, see JournalBuilder::debit().</dd>
+<dt><b>run</b>(date|null $until = null): ScheduledRun</dt>
+<dd>Posts every part that is due, or submits it when it needs approval. One deferral that fails waits for the next run and does not hold up the others. <code>$until</code>: the last day to post, or null for today.</dd>
+<dt><b>finish</b>(Deferral $deferral, date $on): JournalEntry</dt>
+<dd>Posts all that is left at once, for example because the contract ended.</dd>
+<dt><b>change</b>(Deferral $deferral, account $account, array $dimensions = []): Deferral</dt>
+<dd>Posts the months that are left somewhere else. <code>$account</code>: an account, or the name of an account role.</dd>
+<dt><b>stop</b>(Deferral $deferral): Deferral</dt>
+<dd>Leaves the rest on the holding account until it is resumed or finished.</dd>
+<dt><b>resume</b>(Deferral $deferral): Deferral</dt>
+<dd>Months that passed in between are caught up on the next run.</dd>
+<dt><b>outstanding</b>(Deferral $deferral): Money</dt>
+<dd>What is not in the ledger yet. An entry that was reversed counts again.</dd>
+<dt><b>query</b>(): Builder</dt>
+</dl>
+<h3 id="books-allocations"><code>$books-&gt;allocations()</code><a class="anchor" href="#books-allocations" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>create</b>(string $name, array $accounts, Dimension|string $dimension, DimensionValue|string|null $from, array $to): Allocation</dt>
+<dd><code>$name</code>: its own within the entity. <code>$accounts</code>: accounts or their codes. A group stands for everything below it. <code>$dimension</code>: such as 'cost_center'. <code>$from</code>: where the costs were posted, with everything below it. null takes the costs without a value. <code>$to</code>: ratios by value code: ['A' =&gt; 60, 'B' =&gt; 40].</dd>
+<dt><b>change</b>(Allocation $allocation, array $to): Allocation</dt>
+<dd>Uses other ratios from now on. Entries that were posted stay. <code>$to</code>: ratios by value code.</dd>
+<dt><b>preview</b>(Allocation $allocation, date $from, date $to): array</dt>
+<dd>What post() would move now, without doing it.</dd>
+<dt><b>post</b>(Allocation $allocation, date $from, date $to, ?array $ratios = null, bool $adjusting = false, bool $allowSoftClosed = false, array $dimensions = []): ?JournalEntry</dt>
+<dd>Moves what was posted between two days, on the last of them. Doing it again only moves what has been added since. <code>$ratios</code>: of this time only, such as the hours of the month, by value code. <code>$adjusting</code>: posts to the adjusting period on the last day of the year. <code>$dimensions</code>: other dimensions that the accounts ask for.</dd>
+<dt><b>query</b>(): Builder</dt>
+</dl>
+<h3 id="books-revaluation"><code>$books-&gt;revaluation()</code><a class="anchor" href="#books-revaluation" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>preview</b>(date $on, array $rates = [], ?string $rateType = null): array</dt>
+<dd>What post() would do now, without doing it. <code>$rates</code>: base currency units per one unit, by currency, instead of the stored ones. <code>$rateType</code>: which stored rates to use, instead of the one in the config.</dd>
+<dt><b>post</b>(date $on, array $rates = [], ?string $rateType = null, bool $adjusting = false, bool $allowSoftClosed = false, array $dimensions = []): ?JournalEntry</dt>
+<dd>Doing it again posts only what has changed since, so it is safe to repeat after a late entry or a corrected rate. <code>$rates</code>: base currency units per one unit, by currency, instead of the stored ones. <code>$rateType</code>: which stored rates to use, instead of the one in the config. <code>$adjusting</code>: posts to the adjusting period on the last day of the year. <code>$dimensions</code>: of the gain or loss, see JournalBuilder::debit().</dd>
+</dl>
+<h3 id="books-approvals"><code>$books-&gt;approvals()</code><a class="anchor" href="#books-approvals" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>requireAbove</b>(Money $amount, ?string $journal = null): ApprovalRule</dt>
+<dd>Until there is a rule, every manual entry needs approval. <code>$amount</code>: up to this total an entry can be posted directly. <code>$journal</code>: code of one journal, which then follows this rule only.</dd>
+<dt><b>allow</b>(string $actorId, ?Money $upTo = null): Approver</dt>
+<dd><code>$actorId</code>: as given by the ActorResolver. <code>$upTo</code>: the largest total they may approve, or null for any.</dd>
+<dt><b>disallow</b>(string $actorId)</dt>
+<dt><b>post</b>(JournalBuilder $entry): JournalEntry</dt>
+<dd>Posts the entry, or submits it when it needs approval first. A retry with the same idempotency key returns the first entry, posted or not.</dd>
+<dt><b>submit</b>(JournalEntry $draft): JournalEntry</dt>
+<dd>Hands a draft over. From now on it can only be approved or rejected.</dd>
+<dt><b>approve</b>(JournalEntry $entry, bool $allowSoftClosed = false, bool $allowControlAccounts = false): JournalEntry</dt>
+<dd>Posts it in the name of whoever acts now, who must be somebody else than the person behind it.</dd>
+<dt><b>reject</b>(JournalEntry $entry, string $reason): JournalEntry</dt>
+<dd>Makes it a draft again. Whoever submitted it can take it back this way.</dd>
+<dt><b>pending</b>(): Builder</dt>
+<dt><b>isNeededFor</b>(JournalEntry $entry): bool</dt>
+<dd>Whether the rules ask for approval of this entry.</dd>
+</dl>
+<h3 id="books-budgets"><code>$books-&gt;budgets()</code><a class="anchor" href="#books-budgets" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>create</b>(FiscalYear $year, string $name, BudgetControl $control = BudgetControl::Report, BudgetScope $scope = BudgetScope::YearToDate): Budget</dt>
+<dd><code>$name</code>: its own within the year. <code>$control</code>: what happens to an entry that goes over it. Only costs and assets are held back, never revenue.</dd>
+<dt><b>set</b>(Budget $budget, account $account, Money|array $amounts, ?array $dimension = null): Budget</dt>
+<dd>Plans an account, or replaces its plan. <code>$account</code>: an account or its code. A group stands for everything below it. <code>$amounts</code>: of the year, in equal parts, or by period number. Periods that are left out get nothing. <code>$dimension</code>: a dimension code and a value code, for that value and everything below it.</dd>
+<dt><b>remove</b>(Budget $budget, account $account, ?array $dimension = null): Budget</dt>
+<dd>Takes an account out of the budget, so that nothing holds it back. <code>$dimension</code>: a dimension code and a value code.</dd>
+<dt><b>control</b>(Budget $budget, BudgetControl $control, ?BudgetScope $scope = null): Budget</dt>
+<dt><b>delete</b>(Budget $budget)</dt>
+<dt><b>compare</b>(Budget $budget, date|null $from = null, date|null $to = null): BudgetReport</dt>
+<dd>Compares whole periods: the ones that the two days fall in, and those in between. <code>$from</code>: null for the first period of the year. <code>$to</code>: null for the last period of the year.</dd>
+<dt><b>query</b>(): Builder</dt>
+</dl>
+<h3 id="books-consolidation"><code>$books-&gt;consolidation()</code><a class="anchor" href="#books-consolidation" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>include</b>(Entity|string $company, date $acquiredOn, ?Money $cost = null, string $percent = '100', array $accounts = []): GroupMember</dt>
+<dd>Adds a company, or corrects what is known about it. What it owned at the end of the day it was acquired is what the group paid for; what it earns after that day is profit of the group. Its share does not change over time. <code>$cost</code>: what the group paid, as it is on the investments_in_subsidiaries role of the parent. <code>$percent</code>: the share of the group, also when it owns it through another member. <code>$accounts</code>: codes of the parent's accounts, by the company's own codes, where they differ.</dd>
+<dt><b>eliminateWith</b>(Entity|string $books, array $accounts = []): GroupMember</dt>
+<dd>Adds books that only hold what the group takes out by hand, such as the profit in goods that one company still has from another. They are the books of an entity like any other, with the currency of the parent. <code>$accounts</code>: see include().</dd>
+<dt><b>remove</b>(Entity|string $company)</dt>
+<dt><b>members</b>(): Collection</dt>
+<dt><b>report</b>(date $from, date $to): ConsolidatedReport</dt>
+<dd>The statements of the group, in the parent's base currency and chart.</dd>
+</dl>
+<h2 id="reports-and-values">Reports and values<a class="anchor" href="#reports-and-values" aria-label="Link to this section">#</a></h2>
+<h3 id="books-reports"><code>$books-&gt;reports()</code><a class="anchor" href="#books-reports" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>trialBalance</b>(date|null $from, date $to, bool $includeAdjusting = true, bool $withZero = false, bool $includeClosing = true): TrialBalance</dt>
+<dd><code>$from</code>: null starts at the first entry. <code>$withZero</code>: keep accounts that have no balance and no movement. <code>$includeClosing</code>: false shows the revenue and expenses of closed years as they were before closing.</dd>
+<dt><b>incomeStatement</b>(date|null $from, date $to, ?array $dimension = null, bool $includeAdjusting = true): IncomeStatement</dt>
+<dd><code>$dimension</code>: a dimension code and a value code: only what was posted to that value, or below it.</dd>
+<dt><b>balanceSheet</b>(date $asOf, bool $includeAdjusting = true): BalanceSheet</dt>
+<dt><b>cashFlow</b>(date $from, date $to): CashFlow</dt>
+<dd>Where the money came from and went to, starting from the profit. The exchange differences of foreign money that nobody touched are apart. A difference that was realised on paying a loan counts as operating.</dd>
+<dt><b>changesInEquity</b>(date $from, date $to): ChangesInEquity</dt>
+<dd>What profit and owners did to every equity account.</dd>
+<dt><b>exchangeDifferences</b>(date $from, date $to): ExchangeDifferences</dt>
+<dd>What exchange rates earned and cost, currency by currency.</dd>
+<dt><b>dimensionSummary</b>(Dimension|string $dimension, date|null $from, date $to, bool $includeAdjusting = true): DimensionSummary</dt>
+<dd>Compares the values of one dimension, for example the cost centers.</dd>
+<dt><b>generalLedger</b>(account $account, date|null $from, date $to, currency|null $currency = null, bool $includeAdjusting = true): GeneralLedger</dt>
+<dd>In the base currency, or in one foreign currency when it is given: then only the movements in that currency are listed.</dd>
+</dl>
+<h3 id="money"><code>Money</code><a class="anchor" href="#money" aria-label="Link to this section">#</a></h3>
+<dl class="methods">
+<dt><b>of</b>(mixed $amount, currency $currency)</dt>
+<dd>Refuses an amount with more decimals than the currency has. <code>$amount</code>: a float is rejected: it is not exact.</dd>
+<dt><b>rounded</b>(mixed $amount, currency $currency, ?RoundingMode $mode = null)</dt>
+<dt><b>ofMinor</b>(BigInteger|int|string $minor, currency $currency)</dt>
+<dt><b>zero</b>(currency $currency)</dt>
+<dt><b>plus</b>(self $other)</dt>
+<dt><b>minus</b>(self $other)</dt>
+<dt><b>negated</b>()</dt>
+<dt><b>abs</b>()</dt>
+<dt><b>allocate</b>(array $ratios): array</dt>
+<dd>Splits by ratio without losing or inventing a minor unit: the remainder goes, one unit at a time, to the shares with the largest fractions.</dd>
+<dt><b>split</b>(int $parts): array</dt>
+<dt><b>isZero</b>(): bool</dt>
+<dt><b>isPositive</b>(): bool</dt>
+<dt><b>isNegative</b>(): bool</dt>
+<dt><b>compareTo</b>(self $other): int</dt>
+<dt><b>equals</b>(self $other): bool</dt>
+<dt><b>decimal</b>(): BigDecimal</dt>
+<dt><b>amount</b>(): string</dt>
+<dd>The plain amount, such as "1500.00".</dd>
+</dl>
+<nav class="pager" aria-label="Previous and next page"><a href="errors.html"><small>Previous</small>Errors</a><span></span></nav>
+</main>
+</body>
+</html>

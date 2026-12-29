@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errors | Laravel Accounting Engine</title>
+<meta name="description" content="What each error means and what to do. All of them extend AccountingException, and their messages can be shown to people.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html" aria-current=page>Errors</a>
+<ul>
+<li><a href="#the-ones-you-will-meet-first">The ones you will meet first</a></li>
+<li><a href="#documents-and-entries">Documents and entries</a></li>
+<li><a href="#accounts-and-dimensions">Accounts and dimensions</a></li>
+<li><a href="#payments-and-treasury">Payments and treasury</a></li>
+<li><a href="#taxes-assets-and-loans">Taxes, assets and loans</a></li>
+<li><a href="#periods-and-planning">Periods and planning</a></li>
+<li><a href="#setup">Setup</a></li>
+<li><a href="#when-two-people-work-at-once">When two people work at once</a></li>
+</ul>
+</li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Errors</h1>
+<p class="lead">What each error means and what to do. All of them extend AccountingException, and their messages can be shown to people.</p>
+<p>An error that starts with <code>Invalid</code> means that something you passed cannot be right, and its message says what. The others describe a state of the books. <code>context()</code> holds the details, which Laravel also writes to the log. <a href="connect.html#tell-people-when-it-is-refused">Show them to people</a> with a few lines in <code>bootstrap/app.php</code>.</p>
+<h2 id="the-ones-you-will-meet-first">The ones you will meet first<a class="anchor" href="#the-ones-you-will-meet-first" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Error</th><th scope="col">Usual cause</th><th scope="col">What to do</th></tr></thead><tbody>
+<tr><td><code>PostingRuleNotFound</code></td><td>The event has no rule, or its name is spelled differently</td><td>Add it to <code>rules</code> in the config, or <code>rules()-&gt;apply()</code></td></tr>
+<tr><td><code>InvalidPosting</code></td><td><code>toPosting()</code> gives no date, or not every amount the rule needs</td><td>Add it. An amount of zero is fine</td></tr>
+<tr><td><code>AccountRoleNotMapped</code></td><td>No account has that role</td><td><code>roles()-&gt;assign()</code> it</td></tr>
+<tr><td><code>PeriodNotFound</code></td><td>The date is outside every fiscal year</td><td><a href="periods.html#create-a-year">Create the year</a></td></tr>
+<tr><td><code>PeriodClosed</code></td><td>The month is closed, or not open yet</td><td>Use a later date, or open the month</td></tr>
+<tr><td><code>UnbalancedEntry</code></td><td>Debits and credits differ</td><td>Check the amounts of the document. Often a discount or a tax is missing</td></tr>
+<tr><td><code>PartyRequired</code></td><td>A line on receivables, payables or advances has no party</td><td>Add <code>party()</code></td></tr>
+<tr><td><code>ControlAccountProtected</code></td><td>A manual entry uses such an account</td><td>Record a document or a payment instead</td></tr>
+<tr><td><code>InvalidMoney</code></td><td>A float, or too many decimals</td><td>Pass a string. Use a <code>decimal:2</code> cast on your model</td></tr>
+<tr><td><code>ExchangeRateNotFound</code></td><td>No rate for that day, or only one that is too old</td><td><a href="currencies.html#exchange-rates">Store the rate</a></td></tr>
+<tr><td><code>EntityNotFound</code></td><td>No company is in use, or there are several and no resolver</td><td><a href="companies.html#tell-the-package-which-company-is-in-use">Write a resolver</a></td></tr>
+<tr><td><code>FeatureDisabled</code></td><td>The feature is off for this company</td><td><code>features()-&gt;enable()</code></td></tr>
+</tbody></table></div>
+<h2 id="documents-and-entries">Documents and entries<a class="anchor" href="#documents-and-entries" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Error</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>AlreadyRecorded</code></td><td>The document changed after it was recorded. Use <code>rerecord()</code></td></tr>
+<tr><td><code>ItemSettled</code></td><td>It is paid or partly paid. Undo the payment before you change or cancel it</td></tr>
+<tr><td><code>AlreadyReversed</code></td><td>The entry was reversed before</td></tr>
+<tr><td><code>InvalidReversal</code></td><td>The entry belongs to a payment, a document, an asset or the like. Take that back instead</td></tr>
+<tr><td><code>ImmutableEntry</code></td><td>Something tried to change a posted entry. Reverse it instead</td></tr>
+<tr><td><code>EntryNotDraft</code>, <code>EntryNotPending</code></td><td>It was posted, deleted or decided on by somebody else in the meantime</td></tr>
+<tr><td><code>IdempotencyConflict</code></td><td>The same key was used with other content. Make the key from the record it stands for</td></tr>
+<tr><td><code>InvalidEntry</code>, <code>InvalidDocument</code></td><td>Missing lines, a negative amount, or two things that exclude each other</td></tr>
+<tr><td><code>InvalidPostingRule</code></td><td>The rule is misspelled, or names no accounts</td></tr>
+<tr><td><code>DocumentVoided</code>, <code>PaymentVoided</code></td><td>It was cancelled already</td></tr>
+<tr><td><code>DuplicateReference</code></td><td>This number of the supplier was entered before</td></tr>
+<tr><td><code>CreditLimitExceeded</code></td><td>The customer would owe more than allowed</td></tr>
+</tbody></table></div>
+<h2 id="accounts-and-dimensions">Accounts and dimensions<a class="anchor" href="#accounts-and-dimensions" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Error</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>AccountNotFound</code></td><td>There is no account with that code. Remember that <code>debit()</code> takes roles, and <code>balance()</code> takes codes</td></tr>
+<tr><td><code>AccountNotPostable</code></td><td>It is a group, or it is inactive</td></tr>
+<tr><td><code>AccountInUse</code></td><td>It has entries or belongs to something, so it cannot be deleted or change its meaning</td></tr>
+<tr><td><code>AmbiguousAccountRole</code></td><td>Two overrides fit equally well. Add one that names all conditions</td></tr>
+<tr><td><code>InvalidAccount</code>, <code>InvalidAccountHierarchy</code>, <code>InvalidChartTemplate</code></td><td>A code that exists, a parent that does not fit, or a mistake in your chart</td></tr>
+<tr><td><code>DimensionRequired</code></td><td>The account needs a cost center on every line</td></tr>
+<tr><td><code>DimensionNotFound</code>, <code>DimensionInUse</code>, <code>InvalidDimension</code></td><td>An unknown value, one that cannot be deleted any more, or one that is a group or inactive</td></tr>
+<tr><td><code>JournalNotFound</code>, <code>InvalidJournal</code></td><td>No such journal, or a code that is not capitals and digits</td></tr>
+</tbody></table></div>
+<h2 id="payments-and-treasury">Payments and treasury<a class="anchor" href="#payments-and-treasury" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Error</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>OverSettlement</code></td><td>More than what is open</td></tr>
+<tr><td><code>OpenItemNotFound</code></td><td>Nothing is open behind that document. It was paid, or never recorded</td></tr>
+<tr><td><code>InvalidSettlement</code>, <code>SettlementUndone</code></td><td>The two items do not fit each other, or were opened again already</td></tr>
+<tr><td><code>InvalidPayment</code></td><td>Something is missing, or the payment belongs to a cheque</td></tr>
+<tr><td><code>InsufficientFunds</code></td><td>The cash box or bank account would hold too little, on that day or a later one</td></tr>
+<tr><td><code>CurrencyMismatch</code></td><td>Two currencies where one is needed, or an account that holds another one</td></tr>
+<tr><td><code>InvalidMoneyAccount</code></td><td>The account was not opened as a cash box or bank account, or cannot be one</td></tr>
+<tr><td><code>InvalidTransfer</code>, <code>InvalidCheque</code>, <code>InvalidCustody</code></td><td>A step that does not fit where it is now, such as collecting a cheque that bounced</td></tr>
+<tr><td><code>InvalidStatement</code>, <code>InvalidReconciliation</code></td><td>The lines do not lead to the closing balance, or a difference is left</td></tr>
+</tbody></table></div>
+<h2 id="taxes-assets-and-loans">Taxes, assets and loans<a class="anchor" href="#taxes-assets-and-loans" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Error</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>TaxNotFound</code>, <code>TaxRateNotFound</code></td><td>No such tax, or it has no rate on that day yet</td></tr>
+<tr><td><code>InvalidTax</code></td><td>A code that exists, or a tax that does not belong on this side</td></tr>
+<tr><td><code>InvalidAsset</code>, <code>InvalidLoan</code></td><td>A step that is out of order or cannot be. The message says why</td></tr>
+</tbody></table></div>
+<h2 id="periods-and-planning">Periods and planning<a class="anchor" href="#periods-and-planning" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Error</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>PeriodHasDrafts</code></td><td>Post or delete the drafts before you close</td></tr>
+<tr><td><code>InvalidPeriodTransition</code></td><td>A closed month needs <code>reopen()</code> with a reason, or its year is closed</td></tr>
+<tr><td><code>FiscalYearOverlap</code>, <code>InvalidFiscalYear</code></td><td>The year clashes with another one, or its start or length is not possible</td></tr>
+<tr><td><code>InvalidYearEnd</code></td><td>Years are closed in order and reopened backwards</td></tr>
+<tr><td><code>BudgetExceeded</code></td><td>The entry goes over a budget that blocks. The message says how much there is</td></tr>
+<tr><td><code>ApprovalRequired</code></td><td>The entry needs another person. Use <code>approvals()-&gt;post()</code> or <code>submit()</code></td></tr>
+<tr><td><code>ApprovalDenied</code></td><td>This person may not decide on it: it is their own, above their limit, or nobody is signed in</td></tr>
+<tr><td><code>InvalidApproval</code>, <code>InvalidBudget</code>, <code>InvalidAllocation</code>, <code>InvalidDeferral</code>, <code>InvalidRecurringEntry</code>, <code>InvalidConsolidation</code></td><td>The setup cannot work. The message says why</td></tr>
+</tbody></table></div>
+<h2 id="setup">Setup<a class="anchor" href="#setup" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Error</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>EntityMismatch</code></td><td>An account, a payment or something else of one company was used in the books of another</td></tr>
+<tr><td><code>InvalidEntity</code></td><td>The code is taken or not valid, or your company model is not saved yet</td></tr>
+<tr><td><code>CurrencyLocked</code></td><td>The base currency or the decimals of a currency cannot change after first use</td></tr>
+<tr><td><code>UnknownCurrency</code>, <code>InvalidCurrency</code></td><td>Not an ISO code, and not in <code>currencies</code></td></tr>
+<tr><td><code>InvalidExchangeRate</code></td><td>A float, zero, or a rate between a currency and itself</td></tr>
+<tr><td><code>UnknownFeature</code>, <code>InvalidFeature</code></td><td>The name of the feature is misspelled</td></tr>
+<tr><td><code>FeatureDependency</code></td><td>Another feature must be turned on first, or needs this one</td></tr>
+<tr><td><code>FeatureInUse</code></td><td>Something is unfinished, such as an open cheque</td></tr>
+<tr><td><code>InvalidReportLayout</code></td><td>The headings in <code>reports</code> name an account twice or in the wrong place</td></tr>
+<tr><td><code>InvalidDate</code></td><td>Not a date as <code>2027-01-31</code>, or a report that starts after it ends</td></tr>
+<tr><td><code>MoneyOverflow</code></td><td>The amount is too large to store</td></tr>
+<tr><td><code>UnsupportedDatabase</code></td><td><code>accounting:protect</code> does not know this database</td></tr>
+</tbody></table></div>
+<h2 id="when-two-people-work-at-once">When two people work at once<a class="anchor" href="#when-two-people-work-at-once" aria-label="Link to this section">#</a></h2>
+<p><code>OutdatedRecord</code> says that somebody else changed the same thing at that moment. Nothing was saved. Run your transaction again, or ask the person to try again. <a href="connect.html#keep-transactions-short">Short transactions</a> make it rare.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="charts.html"><small>Previous</small>Accounts, roles and rules</a><a href="methods.html"><small>Next</small>Every method</a></nav>
+</main>
+</body>
+</html>

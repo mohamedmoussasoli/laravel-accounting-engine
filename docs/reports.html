@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports | Laravel Accounting Engine</title>
+<meta name="description" content="Every report is an object with typed amounts. Return it from a controller as JSON, download it as CSV, or read it in a view.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html" aria-current=page>Reports</a>
+<ul>
+<li><a href="#all-reports">All reports</a></li>
+<li><a href="#read-one">Read one</a></li>
+<li><a href="#in-a-controller">In a controller</a></li>
+<li><a href="#in-a-blade-view">In a Blade view</a></li>
+<li><a href="#tax-return">Tax return</a></li>
+<li><a href="#a-report-of-your-own">A report of your own</a></li>
+</ul>
+</li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Reports</h1>
+<p class="lead">Every report is an object with typed amounts. Return it from a controller as JSON, download it as CSV, or read it in a view.</p>
+<h2 id="all-reports">All reports<a class="anchor" href="#all-reports" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Report</th><th scope="col">Call</th><th scope="col">Question it answers</th></tr></thead><tbody>
+<tr><td>Trial balance</td><td><code>$books-&gt;trialBalance($from, $to)</code></td><td>What moved on every account?</td></tr>
+<tr><td>Income statement</td><td><code>$books-&gt;incomeStatement($from, $to)</code></td><td>Did we earn or lose?</td></tr>
+<tr><td>Balance sheet</td><td><code>$books-&gt;balanceSheet($asOf)</code></td><td>What do we own and owe?</td></tr>
+<tr><td>Cash flow</td><td><code>$books-&gt;reports()-&gt;cashFlow($from, $to)</code></td><td>Where did the money go?</td></tr>
+<tr><td>Changes in equity</td><td><code>$books-&gt;reports()-&gt;changesInEquity($from, $to)</code></td><td>What did profit and owners do to the equity?</td></tr>
+<tr><td>General ledger</td><td><code>$books-&gt;generalLedger('1110', $from, $to)</code></td><td>What happened on one account?</td></tr>
+<tr><td>By cost center</td><td><code>$books-&gt;reports()-&gt;dimensionSummary('cost_center', $from, $to)</code></td><td>Which branch earns?</td></tr>
+<tr><td>Exchange differences</td><td><code>$books-&gt;reports()-&gt;exchangeDifferences($from, $to)</code></td><td>What did rates cost us?</td></tr>
+<tr><td>Statement of a party</td><td><code>$books-&gt;parties()-&gt;statement($customer, $from, $to)</code></td><td>What happened with this customer?</td></tr>
+<tr><td>Aging</td><td><code>$books-&gt;parties()-&gt;receivablesAging($asOf)</code>, <code>payablesAging($asOf)</code></td><td>Who is late?</td></tr>
+<tr><td><a href="#tax-return">Tax return</a></td><td><code>$books-&gt;taxReport($from, $to)</code></td><td>What do we owe the tax office?</td></tr>
+<tr><td>Budget</td><td><code>$books-&gt;budgets()-&gt;compare($budget)</code></td><td>Are we on plan?</td></tr>
+<tr><td>Assets</td><td><code>$books-&gt;assets()-&gt;register($asOf)</code></td><td>What is every asset worth?</td></tr>
+<tr><td>Loans</td><td><code>$books-&gt;loans()-&gt;report($on)</code></td><td>What is due?</td></tr>
+<tr><td>Bank</td><td><code>$books-&gt;bankReconciliation()-&gt;report($statement)</code></td><td>Why do bank and books differ?</td></tr>
+<tr><td>Money to come</td><td><code>$books-&gt;liquidity()-&gt;forecast($until)</code></td><td>Will we have enough?</td></tr>
+<tr><td>Group</td><td><code>$books-&gt;consolidation()-&gt;report($from, $to)</code></td><td>How is the whole group doing?</td></tr>
+</tbody></table></div>
+<p><code>$from</code> can be <code>null</code> in most of them, for everything since the start.</p>
+<h2 id="read-one">Read one<a class="anchor" href="#read-one" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$income</span> = <span class="t-v">$books</span>-&gt;incomeStatement(<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$income</span>-&gt;section(<span class="t-s">'gross_profit'</span>)-&gt;total-&gt;amount(); <span class="t-c">// "13000.00"</span>
+<span class="t-v">$income</span>-&gt;netProfit-&gt;amount(); <span class="t-c">// "5000.00"</span>
+
+<span class="t-k">foreach</span> (<span class="t-v">$income</span>-&gt;sections <span class="t-k">as</span> <span class="t-v">$section</span>) {
+    <span class="t-v">$section</span>-&gt;displayName();         <span class="t-c">// in the language of the application</span>
+    <span class="t-v">$section</span>-&gt;total-&gt;amount();
+
+    <span class="t-k">foreach</span> (<span class="t-v">$section</span>-&gt;rows <span class="t-k">as</span> <span class="t-v">$row</span>) {
+        <span class="t-v">$row</span>-&gt;account-&gt;code;
+        <span class="t-v">$row</span>-&gt;amount-&gt;amount();
+    }
+}</code></pre></figure>
+<p>In the income statement, costs are negative, so every subtotal is a plain sum. The headings can be changed in the <a href="configuration.html#reports">config</a>.</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$sheet</span> = <span class="t-v">$books</span>-&gt;balanceSheet(<span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$sheet</span>-&gt;assets-&gt;total-&gt;amount(); <span class="t-c">// "105000.00"</span>
+<span class="t-v">$sheet</span>-&gt;currentEarnings-&gt;amount(); <span class="t-c">// "5000.00"</span>
+<span class="t-v">$sheet</span>-&gt;isBalanced(); <span class="t-c">// true</span>
+
+<span class="t-v">$cash</span> = <span class="t-v">$books</span>-&gt;reports()-&gt;cashFlow(<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$cash</span>-&gt;operating-&gt;total-&gt;amount(); <span class="t-c">// "0.00"</span>
+<span class="t-v">$cash</span>-&gt;financing-&gt;total-&gt;amount(); <span class="t-c">// "100000.00"</span>
+<span class="t-v">$cash</span>-&gt;closing-&gt;amount(); <span class="t-c">// "100000.00"</span></code></pre></figure>
+<p>Amounts are in the base currency. The general ledger, statements and aging can show one foreign currency instead.</p>
+<h2 id="in-a-controller">In a controller<a class="anchor" href="#in-a-controller" aria-label="Link to this section">#</a></h2>
+<figure class="code"><figcaption>app/Http/Controllers/IncomeStatementController.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Http\Controllers;
+
+<span class="t-k">use</span> Illuminate\Http\Request;
+<span class="t-k">use</span> Illuminate\Http\Response;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Facades\Accounting;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Reporting\IncomeStatement;
+
+<span class="t-k">class</span> IncomeStatementController
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> show(Request <span class="t-v">$request</span>): IncomeStatement
+    {
+        <span class="t-k">return</span> <span class="t-v">$this</span>-&gt;report(<span class="t-v">$request</span>);
+    }
+
+    <span class="t-k">public</span> <span class="t-k">function</span> download(Request <span class="t-v">$request</span>): Response
+    {
+        <span class="t-k">return</span> response(<span class="t-v">$this</span>-&gt;report(<span class="t-v">$request</span>)-&gt;toCsv(), 200, [
+            <span class="t-s">'Content-Type'</span> =&gt; <span class="t-s">'text/csv; charset=UTF-8'</span>,
+            <span class="t-s">'Content-Disposition'</span> =&gt; <span class="t-s">'attachment; filename="income-statement.csv"'</span>,
+        ]);
+    }
+
+    <span class="t-k">private</span> <span class="t-k">function</span> report(Request <span class="t-v">$request</span>): IncomeStatement
+    {
+        <span class="t-v">$dates</span> = <span class="t-v">$request</span>-&gt;validate([
+            <span class="t-s">'from'</span> =&gt; [<span class="t-s">'required'</span>, <span class="t-s">'date_format:Y-m-d'</span>],
+            <span class="t-s">'to'</span> =&gt; [<span class="t-s">'required'</span>, <span class="t-s">'date_format:Y-m-d'</span>, <span class="t-s">'after_or_equal:from'</span>],
+        ]);
+
+        <span class="t-k">return</span> Accounting::current()-&gt;incomeStatement(<span class="t-v">$dates</span>[<span class="t-s">'from'</span>], <span class="t-v">$dates</span>[<span class="t-s">'to'</span>]);
+    }
+}</code></pre></figure>
+<p>Laravel turns the returned report into JSON. The currency is given once, and amounts are text such as <code>"5000.00"</code>, so that JavaScript does not round them. Check with a policy who may see it: the package does not.</p>
+<p>Every report has <code>toCsv()</code>.</p>
+<h2 id="in-a-blade-view">In a Blade view<a class="anchor" href="#in-a-blade-view" aria-label="Link to this section">#</a></h2>
+<figure class="code"><figcaption>resources/views/reports/income-statement.blade.php</figcaption><pre><code>@foreach ($report-&gt;sections as $section)
+    &lt;tr&gt;
+        &lt;th&gt;{{ $section-&gt;displayName() }}&lt;/th&gt;
+        &lt;td&gt;{{ $section-&gt;total-&gt;amount() }}&lt;/td&gt;
+    &lt;/tr&gt;
+@endforeach</code></pre></figure>
+<h2 id="tax-return">Tax return<a class="anchor" href="#tax-return" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;taxReport(<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>)-&gt;due()-&gt;amount(); <span class="t-c">// "0.00"</span></code></pre></figure>
+<p>It adds up the taxes on <a href="invoices.html#tax-return">documents of the package</a>. If your application keeps its own invoices, use the balances of <code>vat_output</code> and <code>vat_input</code> instead.</p>
+<h2 id="a-report-of-your-own">A report of your own<a class="anchor" href="#a-report-of-your-own" aria-label="Link to this section">#</a></h2>
+<p>Everything is in Eloquent models, so most special reports are one query on <code>JournalLine</code>. This one adds up revenue and costs by account:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> Illuminate\Support\Facades\DB;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Models\JournalLine;
+
+<span class="t-v">$rows</span> = JournalLine::query()
+    -&gt;whereHas(<span class="t-s">'entry'</span>, <span class="t-k">fn</span> (<span class="t-v">$entry</span>) =&gt; <span class="t-v">$entry</span>
+        -&gt;where(<span class="t-s">'entity_id'</span>, <span class="t-v">$books</span>-&gt;entity-&gt;id)
+        -&gt;posted()
+        -&gt;whereBetween(<span class="t-s">'entry_date'</span>, [<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>]))
+    -&gt;whereHas(<span class="t-s">'account'</span>, <span class="t-k">fn</span> (<span class="t-v">$account</span>) =&gt; <span class="t-v">$account</span>-&gt;whereIn(<span class="t-s">'type'</span>, [<span class="t-s">'revenue'</span>, <span class="t-s">'expense'</span>]))
+    -&gt;groupBy(<span class="t-s">'account_id'</span>)
+    -&gt;select(<span class="t-s">'account_id'</span>, DB::raw(<span class="t-s">'sum(base_credit - base_debit) as profit'</span>))
+    -&gt;get();
+
+<span class="t-v">$rows</span>-&gt;sum(<span class="t-s">'profit'</span>); <span class="t-c">// 500000</span></code></pre></figure>
+<p>The sums are in the smallest unit: <code>500000</code> piasters are 5,000.00 pounds. Always filter by <code>entity_id</code> and by <code>posted()</code>.</p>
+<p>Large companies have large ledgers. <code>generalLedger()</code> reads its lines from the database while you go through them, so use <code>foreach</code> or <code>toCsv()</code> and do not collect them all.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="consolidation.html"><small>Previous</small>Consolidation</a><a href="operations.html"><small>Next</small>Run it in production</a></nav>
+</main>
+</body>
+</html>

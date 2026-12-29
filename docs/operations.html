@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run it in production | Laravel Accounting Engine</title>
+<meta name="description" content="The commands to schedule, the check that proves the books, and what to do when something was refused.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html" aria-current=page>Run it in production</a>
+<ul>
+<li><a href="#schedule-the-commands">Schedule the commands</a></li>
+<li><a href="#when-the-check-finds-something">When the check finds something</a></li>
+<li><a href="#protect-posted-entries">Protect posted entries</a></li>
+<li><a href="#who-did-what">Who did what</a></li>
+<li><a href="#backups">Backups</a></li>
+<li><a href="#performance">Performance</a></li>
+<li><a href="#update-the-package">Update the package</a></li>
+</ul>
+</li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Run it in production</h1>
+<p class="lead">The commands to schedule, the check that proves the books, and what to do when something was refused.</p>
+<h2 id="schedule-the-commands">Schedule the commands<a class="anchor" href="#schedule-the-commands" aria-label="Link to this section">#</a></h2>
+<figure class="code"><figcaption>routes/console.php</figcaption><pre><code class="php"><span class="t-k">use</span> Illuminate\Support\Facades\Schedule;
+
+Schedule::command(<span class="t-s">'accounting:recurring'</span>)
+    -&gt;dailyAt(<span class="t-s">'01:00'</span>)
+    -&gt;emailOutputOnFailure(<span class="t-s">'accounts@example.com'</span>);
+
+Schedule::command(<span class="t-s">'accounting:verify'</span>)
+    -&gt;dailyAt(<span class="t-s">'03:00'</span>)
+    -&gt;emailOutputOnFailure(<span class="t-s">'accounts@example.com'</span>);</code></pre></figure>
+<div class="table"><table><thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><td><code>accounting:recurring</code></td><td>Posts recurring entries, deferrals, depreciation and loan interest that are due, in every company. It catches up on days it missed</td></tr>
+<tr><td><code>accounting:verify</code></td><td>Works everything out again from the lines and compares it with the stored balances and open items</td></tr>
+</tbody></table></div>
+<p>Both end with an exit code other than zero when something is wrong, and print what. Both take the code of one company: <code>accounting:recurring ACME</code>.</p>
+<p><code>accounting:recurring</code> takes <code>--until=2027-01-31</code> to stop at a day, which is useful when you close a month early.</p>
+<h2 id="when-the-check-finds-something">When the check finds something<a class="anchor" href="#when-the-check-finds-something" aria-label="Link to this section">#</a></h2>
+<p>In normal use, <code>accounting:verify</code> reports nothing. A problem means that something changed the tables without the package, such as a manual SQL query or a partly restored backup.</p>
+<ol>
+<li>Read the message. It names the entry, the account or the item.</li>
+<li>If only stored balances are wrong, rebuild them from the lines: <code>php artisan accounting:verify --rebuild</code>.</li>
+<li>If the lines themselves are wrong, find out who changed them and restore them from a backup. Rebuilding cannot repair that.</li>
+</ol>
+<h2 id="protect-posted-entries">Protect posted entries<a class="anchor" href="#protect-posted-entries" aria-label="Link to this section">#</a></h2>
+<p>The models refuse to change a posted entry. Raw SQL goes around the models, so add triggers to the database:</p>
+<figure class="code"><pre><code class="bash">php artisan accounting:protect</code></pre></figure>
+<p>They work on MySQL, MariaDB, PostgreSQL and SQLite. The database user needs the right to create triggers. <code>--drop</code> removes them, for example before a migration of the package that has to change old entries.</p>
+<div class="note warning"><p>Do this in production and not in the database of your tests, where tables are emptied all the time.</p></div>
+<h2 id="who-did-what">Who did what<a class="anchor" href="#who-did-what" aria-label="Link to this section">#</a></h2>
+<p>Every change leaves a record with the person, the time and the details:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Models\AuditEvent;
+
+<span class="t-v">$events</span> = AuditEvent::query()
+    -&gt;where(<span class="t-s">'entity_id'</span>, <span class="t-v">$books</span>-&gt;entity-&gt;id)
+    -&gt;latest(<span class="t-s">'id'</span>)
+    -&gt;limit(50)
+    -&gt;get();
+
+<span class="t-v">$events</span>-&gt;first()-&gt;event;        <span class="t-c">// such as "period.status_changed"</span>
+<span class="t-v">$events</span>-&gt;first()-&gt;actor_id;     <span class="t-c">// the id of the signed-in user, or null</span>
+<span class="t-v">$events</span>-&gt;first()-&gt;payload;      <span class="t-c">// the details</span>
+<span class="t-v">$events</span>-&gt;first()-&gt;created_at;</code></pre></figure>
+<p>Events are named after what happened: <code>entry.posted</code>, <code>document.issued</code>, <code>document.voided</code>, <code>payment.posted</code>, <code>payment.voided</code>, <code>period.status_changed</code>, <code>account.updated</code>, <code>exchange_rate.set</code>, <code>entry.approved</code> and so on. The reason for reopening a month is in the payload.</p>
+<h2 id="backups">Backups<a class="anchor" href="#backups" aria-label="Link to this section">#</a></h2>
+<p>Your tables and those of the package belong together. Back them up and restore them in one piece. If you restore only one of the two, invoices and entries no longer match, and <code>accounting:verify</code> cannot see that.</p>
+<h2 id="performance">Performance<a class="anchor" href="#performance" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Balances are stored</strong>, so a balance or a trial balance stays fast with millions of lines.</li>
+<li><strong>Posting is one at a time per company.</strong> Keep your <a href="connect.html#keep-transactions-short">transactions short</a>. Companies do not wait for each other.</li>
+<li><strong>Record totals</strong> instead of every small sale, as in the <a href="recipes.html#a-shop-with-a-till">shop recipe</a>.</li>
+<li><strong>Eager load</strong> <code>lines.account</code> when you list entries.</li>
+</ul>
+<h2 id="update-the-package">Update the package<a class="anchor" href="#update-the-package" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="bash">composer update mohamedmoussasoli/laravel-accounting-engine</code></pre></figure>
+<figure class="code"><pre><code class="bash">php artisan migrate</code></pre></figure>
+<p>Then run <code>accounting:verify</code> and your own tests. If you published the config, compare it with the one in the package. Laravel adds missing keys only at the top level, so a new key inside <code>reports</code> or <code>finance</code> does not reach your copy by itself.</p>
+<p>Before version 1.0, method names can change between versions. Pin the version you tested in <code>composer.json</code>.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="reports.html"><small>Previous</small>Reports</a><a href="extending.html"><small>Next</small>Extend it</a></nav>
+</main>
+</body>
+</html>

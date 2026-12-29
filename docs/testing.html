@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test your integration | Laravel Accounting Engine</title>
+<meta name="description" content="The package tests its own accounting. You test that your documents reach it with the right amounts.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html" aria-current=page>Test your integration</a>
+<ul>
+<li><a href="#set-up-the-books">Set up the books</a></li>
+<li><a href="#test-what-your-document-posts">Test what your document posts</a></li>
+<li><a href="#what-is-worth-a-test">What is worth a test</a></li>
+<li><a href="#check-the-books-at-the-end-of-a-test">Check the books at the end of a test</a></li>
+<li><a href="#other-databases">Other databases</a></li>
+</ul>
+</li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Test your integration</h1>
+<p class="lead">The package tests its own accounting. You test that your documents reach it with the right amounts.</p>
+<h2 id="set-up-the-books">Set up the books<a class="anchor" href="#set-up-the-books" aria-label="Link to this section">#</a></h2>
+<p>Put a helper in <code>tests/Pest.php</code>, and use <code>RefreshDatabase</code> as usual. The migrations of the package run with yours:</p>
+<figure class="code"><figcaption>tests/Pest.php</figcaption><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\EntityAccounting;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Facades\Accounting;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Models\JournalEntry;
+
+pest()-&gt;extend(Tests\TestCase::<span class="t-k">class</span>)
+    -&gt;use(Illuminate\Foundation\Testing\RefreshDatabase::<span class="t-k">class</span>)
+    -&gt;in(<span class="t-s">'Feature'</span>);
+
+<span class="t-k">function</span> openBooks(<span class="t-k">string</span> <span class="t-v">$code</span> = <span class="t-s">'ACME'</span>): EntityAccounting
+{
+    <span class="t-v">$books</span> = Accounting::createEntity(<span class="t-v">$code</span>, <span class="t-s">"{$code} Trading"</span>, <span class="t-s">'EGP'</span>);
+    <span class="t-v">$books</span>-&gt;applyChart(<span class="t-s">'general'</span>);
+    <span class="t-v">$books</span>-&gt;periods()-&gt;createYear(<span class="t-s">'2027-01-01'</span>);
+
+    <span class="t-k">return</span> <span class="t-v">$books</span>;
+}
+
+<span class="t-c">/**
+ * @return array&lt;string, string&gt; the debits minus the credits of an entry, by account code
+ */</span>
+<span class="t-k">function</span> linesOf(JournalEntry <span class="t-v">$entry</span>): <span class="t-k">array</span>
+{
+    <span class="t-k">return</span> <span class="t-v">$entry</span>-&gt;lines()-&gt;with(<span class="t-s">'account'</span>)-&gt;get()
+        -&gt;groupBy(<span class="t-s">'account.code'</span>)
+        -&gt;map(<span class="t-k">fn</span> (<span class="t-v">$lines</span>) =&gt; <span class="t-v">$lines</span>-&gt;reduce(
+            <span class="t-k">fn</span> (<span class="t-v">$sum</span>, <span class="t-v">$line</span>) =&gt; <span class="t-v">$sum</span> + <span class="t-v">$line</span>-&gt;debit - <span class="t-v">$line</span>-&gt;credit,
+            0,
+        ) / 100)
+        -&gt;map(<span class="t-k">fn</span> (<span class="t-v">$amount</span>) =&gt; number_format(<span class="t-v">$amount</span>, 2, <span class="t-s">'.'</span>, <span class="t-s">''</span>))
+        -&gt;all();
+}</code></pre></figure>
+<p>Amounts of lines are whole numbers of the smallest unit, so <code>114.00</code> is stored as <code>11400</code>. The helper is for currencies with two decimals.</p>
+<h2 id="test-what-your-document-posts">Test what your document posts<a class="anchor" href="#test-what-your-document-posts" aria-label="Link to this section">#</a></h2>
+<p>One test for each event. Compare all the lines, so that a missing tax or a wrong side is found:</p>
+<figure class="code"><figcaption>tests/Feature/InvoiceAccountingTest.php</figcaption><pre><code class="php"><span class="t-k">use</span> App\Actions\IssueInvoice;
+<span class="t-k">use</span> App\Models\Customer;
+<span class="t-k">use</span> App\Models\Invoice;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Money\Money;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Exceptions\ItemSettled;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Exceptions\PeriodClosed;
+
+beforeEach(<span class="t-k">function</span> () {
+    <span class="t-v">$this</span>-&gt;books = openBooks();
+    <span class="t-v">$this</span>-&gt;books-&gt;dimensions()-&gt;create(<span class="t-s">'cost_center'</span>, <span class="t-s">'Cost center'</span>);
+    <span class="t-v">$this</span>-&gt;books-&gt;dimensions()-&gt;addValue(<span class="t-s">'cost_center'</span>, <span class="t-s">'CAIRO'</span>, <span class="t-s">'Cairo'</span>);
+
+    <span class="t-v">$this</span>-&gt;invoice = Invoice::query()-&gt;create([
+        <span class="t-s">'customer_id'</span> =&gt; Customer::query()-&gt;create([<span class="t-s">'name'</span> =&gt; <span class="t-s">'Ali'</span>])-&gt;id,
+        <span class="t-s">'number'</span> =&gt; <span class="t-s">'A-1'</span>,
+        <span class="t-s">'issued_on'</span> =&gt; <span class="t-s">'2027-01-10'</span>,
+        <span class="t-s">'due_on'</span> =&gt; <span class="t-s">'2027-02-09'</span>,
+        <span class="t-s">'currency'</span> =&gt; <span class="t-s">'EGP'</span>,
+        <span class="t-s">'category'</span> =&gt; <span class="t-s">'goods'</span>,
+        <span class="t-s">'branch'</span> =&gt; <span class="t-s">'CAIRO'</span>,
+        <span class="t-s">'net'</span> =&gt; <span class="t-s">'100'</span>,
+        <span class="t-s">'tax'</span> =&gt; <span class="t-s">'14'</span>,
+        <span class="t-s">'total'</span> =&gt; <span class="t-s">'114'</span>,
+    ]);
+});
+
+it(<span class="t-s">'posts an invoice when it is issued'</span>, <span class="t-k">function</span> () {
+    app(IssueInvoice::<span class="t-k">class</span>)(<span class="t-v">$this</span>-&gt;invoice);
+
+    <span class="t-v">$entry</span> = <span class="t-v">$this</span>-&gt;books-&gt;recorder()-&gt;current(<span class="t-v">$this</span>-&gt;invoice, <span class="t-s">'invoice.issued'</span>);
+
+    expect(linesOf(<span class="t-v">$entry</span>))-&gt;toBe([<span class="t-s">'1201'</span> =&gt; <span class="t-s">'114.00'</span>, <span class="t-s">'4101'</span> =&gt; <span class="t-s">'-100.00'</span>, <span class="t-s">'2201'</span> =&gt; <span class="t-s">'-14.00'</span>])
+        -&gt;and(<span class="t-v">$entry</span>-&gt;entry_date-&gt;toDateString())-&gt;toBe(<span class="t-s">'2027-01-10'</span>);
+});
+
+it(<span class="t-s">'does not post twice'</span>, <span class="t-k">function</span> () {
+    app(IssueInvoice::<span class="t-k">class</span>)(<span class="t-v">$this</span>-&gt;invoice);
+    app(IssueInvoice::<span class="t-k">class</span>)(<span class="t-v">$this</span>-&gt;invoice);
+
+    expect(<span class="t-v">$this</span>-&gt;invoice-&gt;accountingEntries()-&gt;count())-&gt;toBe(1);
+});
+
+it(<span class="t-s">'does not issue an invoice in a closed month'</span>, <span class="t-k">function</span> () {
+    <span class="t-v">$this</span>-&gt;books-&gt;periods()-&gt;close(<span class="t-v">$this</span>-&gt;books-&gt;periods()-&gt;on(<span class="t-s">'2027-01-10'</span>));
+
+    expect(<span class="t-k">fn</span> () =&gt; app(IssueInvoice::<span class="t-k">class</span>)(<span class="t-v">$this</span>-&gt;invoice))-&gt;toThrow(PeriodClosed::<span class="t-k">class</span>)
+        -&gt;and(<span class="t-v">$this</span>-&gt;invoice-&gt;fresh()-&gt;status)-&gt;toBe(<span class="t-s">'draft'</span>);
+});
+
+it(<span class="t-s">'keeps a paid invoice as it is'</span>, <span class="t-k">function</span> () {
+    app(IssueInvoice::<span class="t-k">class</span>)(<span class="t-v">$this</span>-&gt;invoice);
+    <span class="t-v">$this</span>-&gt;books-&gt;payments()
+        -&gt;receive(<span class="t-v">$this</span>-&gt;invoice-&gt;customer, Money::of(<span class="t-s">'114'</span>, <span class="t-s">'EGP'</span>))
+        -&gt;on(<span class="t-s">'2027-01-20'</span>)
+        -&gt;through(<span class="t-s">'main_bank'</span>)
+        -&gt;against(<span class="t-v">$this</span>-&gt;invoice)
+        -&gt;post();
+
+    expect(<span class="t-k">fn</span> () =&gt; <span class="t-v">$this</span>-&gt;books-&gt;unrecord(<span class="t-v">$this</span>-&gt;invoice, <span class="t-s">'invoice.issued'</span>))-&gt;toThrow(ItemSettled::<span class="t-k">class</span>)
+        -&gt;and(<span class="t-v">$this</span>-&gt;books-&gt;openItems()-&gt;of(<span class="t-v">$this</span>-&gt;invoice-&gt;customer))-&gt;toHaveCount(0);
+});</code></pre></figure>
+<p>Setting up the chart takes a moment for each test. When you have hundreds, keep <code>openBooks()</code> in the files that need it instead of in a global <code>beforeEach</code>.</p>
+<h2 id="what-is-worth-a-test">What is worth a test<a class="anchor" href="#what-is-worth-a-test" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Every event you record, with all the amounts it can have: tax, discount, shipping, zero tax.</li>
+<li>Editing and cancelling, also after a payment.</li>
+<li>That a refused entry leaves your document as it was. This proves that both are in one transaction.</li>
+<li>That a user of one company cannot reach the books of another.</li>
+<li>Every <a href="posting-rules.html#different-accounts-for-different-cases">override</a> your application depends on.</li>
+</ul>
+<p>Do not test again that debits equal credits, that numbers have no gaps or that rates are applied. The package has its own tests for that.</p>
+<h2 id="check-the-books-at-the-end-of-a-test">Check the books at the end of a test<a class="anchor" href="#check-the-books-at-the-end-of-a-test" aria-label="Link to this section">#</a></h2>
+<p>After a long scenario, one line checks everything that <code>accounting:verify</code> checks:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;verifier()-&gt;problems(); <span class="t-c">// []</span></code></pre></figure>
+<h2 id="other-databases">Other databases<a class="anchor" href="#other-databases" aria-label="Link to this section">#</a></h2>
+<p>SQLite in memory is fine for most tests. If you use MySQL or PostgreSQL in production, run the suite there too before you go live: locking and case sensitivity differ.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="recipes.html"><small>Previous</small>Recipes</a><a href="accounts.html"><small>Next</small>Chart of accounts</a></nav>
+</main>
+</body>
+</html>

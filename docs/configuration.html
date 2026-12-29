@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration | Laravel Accounting Engine</title>
+<meta name="description" content="Every key in config/accounting.php, the features, the commands and the tables.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html" aria-current=page>Configuration</a>
+<ul>
+<li><a href="#general">General</a></li>
+<li><a href="#rates">Rates</a></li>
+<li><a href="#entries">Entries</a></li>
+<li><a href="#features">Features</a></li>
+<li><a href="#closing">Closing</a></li>
+<li><a href="#finance">Finance</a></li>
+<li><a href="#consolidation">Consolidation</a></li>
+<li><a href="#reports">Reports</a></li>
+<li><a href="#commands">Commands</a></li>
+<li><a href="#publish-tags">Publish tags</a></li>
+<li><a href="#tables">Tables</a></li>
+</ul>
+</li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Configuration</h1>
+<p class="lead">Every key in config/accounting.php, the features, the commands and the tables.</p>
+<p>Publish the file with <code>php artisan vendor:publish --tag=accounting-config</code>. What you leave out at the top level keeps its default.</p>
+<h2 id="general">General<a class="anchor" href="#general" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Key</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>table_prefix</code></td><td><code>acc_</code></td><td>Start of every table name. Choose it before the first migration</td></tr>
+<tr><td><code>run_migrations</code></td><td><code>true</code></td><td><code>false</code> when you publish the migrations and run them yourself</td></tr>
+<tr><td><code>rounding</code></td><td><code>HalfUp</code></td><td>How conversions between currencies are rounded</td></tr>
+<tr><td><code>currencies</code></td><td><code>[]</code></td><td>Extra currencies, or other numbers of decimals: <code>['PTS' =&gt; 0]</code>. Locked after first use</td></tr>
+<tr><td><code>entity_resolver</code></td><td>One company</td><td>Class that says <a href="companies.html#tell-the-package-which-company-is-in-use">which company is in use</a></td></tr>
+<tr><td><code>actor_resolver</code></td><td>Signed-in user</td><td>Class that says <a href="extending.html#who-is-acting">who is acting</a></td></tr>
+<tr><td><code>posting_hooks</code></td><td><code>[]</code></td><td>Classes that <a href="extending.html#check-every-entry">check every entry</a></td></tr>
+<tr><td><code>rules</code></td><td><code>[]</code></td><td><a href="posting-rules.html">Posting rules</a> by event name</td></tr>
+</tbody></table></div>
+<h2 id="rates">Rates<a class="anchor" href="#rates" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Key</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>rates.provider</code></td><td>Database</td><td>Where <a href="extending.html#exchange-rates-from-your-own-source">rates come from</a></td></tr>
+<tr><td><code>rates.default_type</code></td><td><code>spot</code></td><td>The type that is used unless you name another</td></tr>
+<tr><td><code>rates.max_age_days</code></td><td><code>7</code></td><td>How old a rate may be when the day itself has none. <code>null</code> for any age</td></tr>
+<tr><td><code>rates.pivot</code></td><td><code>null</code></td><td>A third currency for pairs without a rate of their own, such as <code>USD</code></td></tr>
+</tbody></table></div>
+<h2 id="entries">Entries<a class="anchor" href="#entries" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Key</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>entries.default_journal</code></td><td><code>GEN</code></td><td>The journal that is used unless you name another</td></tr>
+<tr><td><code>entries.number_format</code></td><td><code>{journal}-{year}-{number}</code></td><td>Leave out <code>{journal}</code> or <code>{year}</code>, and the numbers run on across journals or years</td></tr>
+<tr><td><code>entries.number_padding</code></td><td><code>6</code></td><td>Digits of the number</td></tr>
+</tbody></table></div>
+<h2 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h2>
+<p><code>features</code> holds the defaults for all companies. Each company can differ: <code>$books-&gt;features()-&gt;enable('loans')</code>.</p>
+<div class="table"><table><thead><tr><th scope="col">Feature</th><th scope="col">At first</th><th scope="col">Needs</th><th scope="col">Covers</th></tr></thead><tbody>
+<tr><td><code>dimensions</code></td><td>On</td><td></td><td><a href="dimensions.html">Cost centers, branches, projects</a></td></tr>
+<tr><td><code>receivables</code>, <code>payables</code></td><td>On</td><td></td><td>Documents and payments of <a href="invoices.html">customers and suppliers</a></td></tr>
+<tr><td><code>payments</code></td><td>On</td><td>One of the two above</td><td><a href="payments.html">Payments</a></td></tr>
+<tr><td><code>taxes</code></td><td>On</td><td></td><td><a href="invoices.html#taxes">Taxes</a></td></tr>
+<tr><td><code>treasury</code></td><td>On</td><td></td><td><a href="treasury.html">Cash boxes, banks and transfers</a></td></tr>
+<tr><td><code>cheques</code></td><td>On</td><td><code>treasury</code></td><td><a href="treasury.html#cheques">Cheques</a></td></tr>
+<tr><td><code>expenses</code></td><td>On</td><td><code>treasury</code></td><td><a href="treasury.html#money-that-employees-hold">Custody of employees</a></td></tr>
+<tr><td><code>bank_reconciliation</code></td><td>On</td><td><code>treasury</code></td><td><a href="bank-reconciliation.html">Bank statements</a></td></tr>
+<tr><td><code>fixed_assets</code></td><td>On</td><td></td><td><a href="assets.html">Assets</a></td></tr>
+<tr><td><code>loans</code></td><td>Off</td><td><code>treasury</code></td><td><a href="loans.html">Loans</a></td></tr>
+<tr><td><code>fx_revaluation</code></td><td>On</td><td></td><td><a href="currencies.html#revaluation-at-the-end-of-a-month">Revaluation</a></td></tr>
+<tr><td><code>recurring</code></td><td>On</td><td></td><td><a href="recurring.html">Recurring entries</a></td></tr>
+<tr><td><code>deferrals</code></td><td>On</td><td></td><td><a href="recurring.html#deferrals">Deferrals</a></td></tr>
+<tr><td><code>allocations</code></td><td>Off</td><td><code>dimensions</code></td><td><a href="recurring.html#shared-costs">Shared costs</a></td></tr>
+<tr><td><code>approvals</code></td><td>Off</td><td></td><td><a href="approvals.html">Approvals</a></td></tr>
+<tr><td><code>budgets</code></td><td>On</td><td></td><td><a href="budgets.html">Budgets</a></td></tr>
+<tr><td><code>consolidation</code></td><td>Off</td><td></td><td><a href="consolidation.html">Consolidation</a></td></tr>
+</tbody></table></div>
+<p>A feature that is off refuses new work with <code>FeatureDisabled</code> and keeps its data. It cannot be turned off while something is unfinished: entries waiting for approval, transfers on their way, open cheques, incomplete statements, custody that is not settled, or loans that are not paid back.</p>
+<p><code>$books-&gt;features()-&gt;all()</code> returns every feature with its state, for a settings screen.</p>
+<h2 id="closing">Closing<a class="anchor" href="#closing" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Key</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>closing.journals</code></td><td><code>GEN</code> for each</td><td>Journals for <code>revaluation</code>, <code>year_end</code>, <code>deferrals</code> and <code>allocations</code></td></tr>
+<tr><td><code>closing.rate_type</code></td><td><code>null</code></td><td>Type of rates for revaluation. <code>null</code> is the default type</td></tr>
+</tbody></table></div>
+<h2 id="finance">Finance<a class="anchor" href="#finance" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Key</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>finance.journals</code></td><td><code>GEN</code> for each</td><td>Journals for <code>settlements</code>, <code>payments</code>, <code>documents</code>, <code>treasury</code>, <code>assets</code> and <code>loans</code></td></tr>
+<tr><td><code>finance.numbers</code></td><td><code>INV-{year}-{number}</code> and so on</td><td>The number format of each kind of document. <code>{year}</code> is the fiscal year</td></tr>
+<tr><td><code>finance.reconciliation.days</code></td><td><code>5</code></td><td>How far apart the bank and the books may be when <a href="bank-reconciliation.html#match-it">matching by itself</a></td></tr>
+<tr><td><code>finance.taxes.rounding</code></td><td><code>line</code></td><td><code>document</code> rounds the total of each tax instead of every line</td></tr>
+</tbody></table></div>
+<p>A journal must exist in each company before you name it here: <code>$books-&gt;journals()-&gt;create('PAY', 'Payments')</code>.</p>
+<h2 id="consolidation">Consolidation<a class="anchor" href="#consolidation" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Key</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>consolidation.closing_rate</code></td><td><code>null</code></td><td>Type of rates for the balance sheet. <code>null</code> is the default type</td></tr>
+<tr><td><code>consolidation.average_rate</code></td><td><code>average</code></td><td>Type of rates for the profit</td></tr>
+<tr><td><code>consolidation.intercompany</code></td><td>Two pairs</td><td>Roles that hold what companies of the group have with each other</td></tr>
+</tbody></table></div>
+<h2 id="reports">Reports<a class="anchor" href="#reports" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Key</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>reports.income_statement</code></td><td>The headings of the income statement, in order. A heading has a <code>key</code>, a <code>name</code> by language and <code>accounts</code>. One without accounts is a subtotal</td></tr>
+<tr><td><code>reports.cash_flow</code></td><td>Which accounts are cash, investing and financing. Everything else is operating</td></tr>
+</tbody></table></div>
+<p>A code stands for everything below it. Revenue and expenses that no heading names appear under "other revenue" and "other expenses", so nothing is ever left out of the profit. Change both when your chart has <a href="accounts.html#your-own-chart">other codes</a>.</p>
+<h2 id="commands">Commands<a class="anchor" href="#commands" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Command</th><th scope="col">Options</th></tr></thead><tbody>
+<tr><td><code>accounting:install</code></td><td><code>--entity</code>, <code>--name</code>, <code>--currency</code>, <code>--fiscal-start</code>, <code>--chart</code>, <code>--skip-migrations</code>. See <a href="installation.html#create-the-tables-and-the-first-company">Installation</a></td></tr>
+<tr><td><code>accounting:recurring {entity?}</code></td><td><code>--until=2027-01-31</code></td></tr>
+<tr><td><code>accounting:verify {entity?}</code></td><td><code>--rebuild</code></td></tr>
+<tr><td><code>accounting:protect</code></td><td><code>--drop</code></td></tr>
+</tbody></table></div>
+<p><a href="operations.html">Run it in production</a> explains when to use them.</p>
+<h2 id="publish-tags">Publish tags<a class="anchor" href="#publish-tags" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Tag</th><th scope="col">Publishes</th></tr></thead><tbody>
+<tr><td><code>accounting-config</code></td><td><code>config/accounting.php</code></td></tr>
+<tr><td><code>accounting-migrations</code></td><td>The migrations, for <a href="companies.html#a-database-for-every-tenant">tenants with a database of their own</a>. Set <code>run_migrations</code> to <code>false</code> too</td></tr>
+</tbody></table></div>
+<h2 id="tables">Tables<a class="anchor" href="#tables" aria-label="Link to this section">#</a></h2>
+<p>All names start with the prefix. Amounts are whole numbers of the smallest unit, and keys of your own models are stored as text.</p>
+<div class="table"><table><thead><tr><th scope="col">Area</th><th scope="col">Tables</th></tr></thead><tbody>
+<tr><td>Companies and settings</td><td><code>currencies</code>, <code>entities</code>, <code>number_sequences</code>, <code>feature_settings</code>, <code>exchange_rates</code>, <code>audit_events</code></td></tr>
+<tr><td>Ledger</td><td><code>accounts</code>, <code>account_roles</code>, <code>fiscal_years</code>, <code>periods</code>, <code>journals</code>, <code>journal_entries</code>, <code>journal_lines</code>, <code>account_balances</code></td></tr>
+<tr><td>Links to your documents</td><td><code>dimensions</code>, <code>dimension_values</code>, <code>account_dimensions</code>, <code>line_dimensions</code>, <code>account_role_overrides</code>, <code>posting_rules</code></td></tr>
+<tr><td>Payments and taxes</td><td><code>open_items</code>, <code>settlements</code>, <code>payments</code></td></tr>
+<tr><td>Documents</td><td><code>taxes</code>, <code>tax_rates</code>, <code>documents</code>, <code>document_lines</code>, <code>document_taxes</code>, <code>credit_limits</code></td></tr>
+<tr><td>Treasury</td><td><code>money_accounts</code>, <code>transfers</code>, <code>cheques</code>, <code>cheque_events</code>, <code>custodies</code>, <code>custody_settlements</code>, <code>bank_statements</code>, <code>reconciliations</code>, <code>bank_statement_lines</code>, <code>reconciled_lines</code></td></tr>
+<tr><td>Closing</td><td><code>recurring_entries</code>, <code>deferrals</code>, <code>deferral_parts</code>, <code>allocations</code>, <code>allocation_accounts</code>, <code>allocation_targets</code></td></tr>
+<tr><td>Approvals and budgets</td><td><code>approval_rules</code>, <code>approvers</code>, <code>budgets</code>, <code>budget_lines</code></td></tr>
+<tr><td>Assets and loans</td><td><code>assets</code>, <code>asset_movements</code>, <code>loans</code>, <code>loan_installments</code>, <code>loan_movements</code></td></tr>
+<tr><td>Groups</td><td><code>group_members</code></td></tr>
+</tbody></table></div>
+<nav class="pager" aria-label="Previous and next page"><a href="extending.html"><small>Previous</small>Extend it</a><a href="charts.html"><small>Next</small>Accounts, roles and rules</a></nav>
+</main>
+</body>
+</html>

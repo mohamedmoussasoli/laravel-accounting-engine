@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record your own documents | Laravel Accounting Engine</title>
+<meta name="description" content="Turn the invoices, orders and payrolls you already have into entries, and keep them right when they are edited or cancelled.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html" aria-current=page>Record your own documents</a>
+<ul>
+<li><a href="#describe-the-document">Describe the document</a></li>
+<li><a href="#say-where-the-amounts-go">Say where the amounts go</a></li>
+<li><a href="#record-what-happens">Record what happens</a></li>
+<li><a href="#several-events-for-one-document">Several events for one document</a></li>
+<li><a href="#when-one-document-takes-back-another">When one document takes back another</a></li>
+<li><a href="#find-the-entries-again">Find the entries again</a></li>
+<li><a href="#cash-sales">Cash sales</a></li>
+</ul>
+</li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Record your own documents</h1>
+<p class="lead">Turn the invoices, orders and payrolls you already have into entries, and keep them right when they are edited or cancelled.</p>
+<h2 id="describe-the-document">Describe the document<a class="anchor" href="#describe-the-document" aria-label="Link to this section">#</a></h2>
+<p>Implement <code>Postable</code> on your model. <code>toPosting()</code> returns the date, the party and the amounts, each with a name you choose. It does not mention accounts:</p>
+<figure class="code"><figcaption>app/Models/Invoice.php</figcaption><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\Postable;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\HasAccountingEntries;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\PostingData;
+
+<span class="t-k">class</span> Invoice <span class="t-k">extends</span> Model <span class="t-k">implements</span> Postable
+{
+    <span class="t-k">use</span> HasAccountingEntries;
+
+    <span class="t-k">public</span> <span class="t-k">function</span> toPosting(<span class="t-k">string</span> <span class="t-v">$event</span>): PostingData
+    {
+        <span class="t-k">return</span> PostingData::make()
+            -&gt;on(<span class="t-v">$this</span>-&gt;issued_on)
+            -&gt;dueOn(<span class="t-v">$this</span>-&gt;due_on)
+            -&gt;currency(<span class="t-v">$this</span>-&gt;currency)
+            -&gt;party(<span class="t-v">$this</span>-&gt;customer)
+            -&gt;reference(<span class="t-v">$this</span>-&gt;number)
+            -&gt;amount(<span class="t-s">'net'</span>, <span class="t-v">$this</span>-&gt;net)
+            -&gt;amount(<span class="t-s">'tax'</span>, <span class="t-v">$this</span>-&gt;tax)
+            -&gt;amount(<span class="t-s">'gross'</span>, <span class="t-v">$this</span>-&gt;total);
+    }
+}</code></pre></figure>
+<p>Your model keeps everything else it has. The trait only adds the <code>accountingEntries</code> relation.</p>
+<h3 id="what-you-can-say-about-it">What you can say about it<a class="anchor" href="#what-you-can-say-about-it" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>on($date)</code></td><td>The date of the entry. Required</td></tr>
+<tr><td><code>currency('EGP')</code></td><td>The currency of the amounts that follow. Call it before <code>amount()</code></td></tr>
+<tr><td><code>amount('net', $value)</code></td><td>An amount by name. Repeat a name to get several lines</td></tr>
+<tr><td><code>party($customer)</code></td><td>Who owes it, or who is owed. Needed when the rule uses a <a href="concepts.html#parties-and-control-accounts">control account</a></td></tr>
+<tr><td><code>dueOn($date)</code></td><td>When it should be paid. Without it, the date of the entry</td></tr>
+<tr><td><code>reference($number)</code></td><td>The number people know it by. Shown in statements and matched with the bank</td></tr>
+<tr><td><code>memo($text)</code></td><td>The text of the entry. The reference is used when there is none</td></tr>
+<tr><td><code>rate('50.40')</code></td><td>Your own exchange rate instead of the stored one</td></tr>
+<tr><td><code>context('category', 'food')</code></td><td>Lets an <a href="posting-rules.html#different-accounts-for-different-cases">override</a> pick another account</td></tr>
+<tr><td><code>dimension('cost_center', 'CAIRO')</code></td><td>A <a href="dimensions.html">cost center, branch or project</a>, or a share: <code>['CAIRO' =&gt; 60, 'ALEX' =&gt; 40]</code></td></tr>
+</tbody></table></div>
+<p>An amount of zero adds no line, but every amount the rule names must be given. Amounts are strings, integers or <code>Money</code>. A column cast to <code>decimal:2</code> gives a string, which is right. A <code>float</code> cast is refused.</p>
+<p>One amount can differ from the rest of the document:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">foreach</span> (<span class="t-v">$this</span>-&gt;lines <span class="t-k">as</span> <span class="t-v">$line</span>) {
+    <span class="t-v">$data</span>-&gt;amount(<span class="t-s">'net'</span>, <span class="t-v">$line</span>-&gt;net,
+        description: <span class="t-v">$line</span>-&gt;name,
+        context: [<span class="t-s">'category'</span> =&gt; <span class="t-v">$line</span>-&gt;category],
+        dimensions: [<span class="t-s">'cost_center'</span> =&gt; <span class="t-v">$line</span>-&gt;branch],
+    );
+}</code></pre></figure>
+<h3 id="the-customer">The customer<a class="anchor" href="#the-customer" aria-label="Link to this section">#</a></h3>
+<p>Any saved model can be a party. To show its name in statements and aging, implement one more interface:</p>
+<figure class="code"><figcaption>app/Models/Customer.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Models;
+
+<span class="t-k">use</span> Illuminate\Database\Eloquent\Model;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\AccountingParty;
+
+<span class="t-k">class</span> Customer <span class="t-k">extends</span> Model <span class="t-k">implements</span> AccountingParty
+{
+    <span class="t-k">protected</span> <span class="t-v">$guarded</span> = [];
+
+    <span class="t-k">public</span> <span class="t-k">function</span> accountingName(): <span class="t-k">string</span>
+    {
+        <span class="t-k">return</span> <span class="t-v">$this</span>-&gt;name;
+    }
+}</code></pre></figure>
+<h2 id="say-where-the-amounts-go">Say where the amounts go<a class="anchor" href="#say-where-the-amounts-go" aria-label="Link to this section">#</a></h2>
+<p>One rule per event, in the config. It maps account roles to the amount names above. The next page explains <a href="posting-rules.html">everything a rule can do</a>:</p>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'rules'</span> =&gt; [
+    <span class="t-s">'invoice.issued'</span> =&gt; [
+        <span class="t-s">'debit'</span> =&gt; [<span class="t-s">'accounts_receivable'</span> =&gt; <span class="t-s">'gross'</span>],
+        <span class="t-s">'credit'</span> =&gt; [<span class="t-s">'sales_revenue'</span> =&gt; <span class="t-s">'net'</span>, <span class="t-s">'vat_output'</span> =&gt; <span class="t-s">'tax'</span>],
+    ],
+    <span class="t-s">'invoice.written_off'</span> =&gt; [
+        <span class="t-s">'debit'</span> =&gt; [<span class="t-s">'bad_debt_expense'</span> =&gt; <span class="t-s">'open'</span>],
+        <span class="t-s">'credit'</span> =&gt; [<span class="t-s">'accounts_receivable'</span> =&gt; <span class="t-s">'open'</span>],
+    ],
+    <span class="t-s">'credit_note.issued'</span> =&gt; [
+        <span class="t-s">'debit'</span> =&gt; [<span class="t-s">'sales_returns'</span> =&gt; <span class="t-s">'net'</span>, <span class="t-s">'vat_output'</span> =&gt; <span class="t-s">'tax'</span>],
+        <span class="t-s">'credit'</span> =&gt; [<span class="t-s">'accounts_receivable'</span> =&gt; <span class="t-s">'gross'</span>],
+    ],
+],</code></pre></figure>
+<h2 id="record-what-happens">Record what happens<a class="anchor" href="#record-what-happens" aria-label="Link to this section">#</a></h2>
+<h3 id="it-is-issued">It is issued<a class="anchor" href="#it-is-issued" aria-label="Link to this section">#</a></h3>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$entry</span> = <span class="t-v">$books</span>-&gt;record(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.issued'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Invoice A-1</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>114.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>100.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>14.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>Calling it again returns the same entry, so a retry changes nothing. If the amounts are different by then, it is refused with <code>AlreadyRecorded</code>, because silently ignoring the change would be wrong.</p>
+<h3 id="it-is-edited">It is edited<a class="anchor" href="#it-is-edited" aria-label="Link to this section">#</a></h3>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$invoice</span>-&gt;update([<span class="t-s">'net'</span> =&gt; <span class="t-s">'200'</span>, <span class="t-s">'tax'</span> =&gt; <span class="t-s">'28'</span>, <span class="t-s">'total'</span> =&gt; <span class="t-s">'228'</span>]);
+
+<span class="t-v">$books</span>-&gt;rerecord(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.issued'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The old entry is reversed</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">4101</span>Sales</th><td>100.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td>14.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>114.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>The new amounts are posted</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>228.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>200.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>28.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>When nothing changed that matters to the books, such as a note, <code>rerecord()</code> does nothing. So you can call it on every save of an issued invoice.</p>
+<p>The reversal gets the date of the old entry, or today when that month is closed. Pass a date to choose: <code>rerecord($invoice, 'invoice.issued', reverseOn: '2027-02-01')</code>. The new entry uses the date from <code>toPosting()</code>, which must be in an open month.</p>
+<h3 id="it-is-cancelled">It is cancelled<a class="anchor" href="#it-is-cancelled" aria-label="Link to this section">#</a></h3>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;unrecord(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.issued'</span>);
+
+<span class="t-v">$books</span>-&gt;balance(<span class="t-s">'1201'</span>)-&gt;base-&gt;amount(); <span class="t-c">// "0.00"</span></code></pre></figure>
+<p>It returns the reversal, or <code>null</code> when there was nothing to reverse. You can record the same document again afterwards.</p>
+<div class="note warning"><p>If you delete a document, call <code>unrecord()</code> first. Deleting your model does not touch the books, also not with soft deletes.</p></div>
+<h3 id="it-was-paid-already">It was paid already<a class="anchor" href="#it-was-paid-already" aria-label="Link to this section">#</a></h3>
+<p>A paid or partly paid document cannot be edited or cancelled: <code>ItemSettled</code>. Undo its payment first, or issue a credit note.</p>
+<h2 id="several-events-for-one-document">Several events for one document<a class="anchor" href="#several-events-for-one-document" aria-label="Link to this section">#</a></h2>
+<p><code>toPosting()</code> gets the name of the event, so one model can describe more than one. This is the complete model behind the examples on these pages:</p>
+<figure class="code"><figcaption>app/Models/Invoice.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Models;
+
+<span class="t-k">use</span> Illuminate\Database\Eloquent\Model;
+<span class="t-k">use</span> Illuminate\Database\Eloquent\Relations\BelongsTo;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\Postable;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\HasAccountingEntries;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\PostingData;
+
+<span class="t-k">class</span> Invoice <span class="t-k">extends</span> Model <span class="t-k">implements</span> Postable
+{
+    <span class="t-k">use</span> HasAccountingEntries;
+
+    <span class="t-k">protected</span> <span class="t-v">$guarded</span> = [];
+
+    <span class="t-k">protected</span> <span class="t-k">function</span> casts(): <span class="t-k">array</span>
+    {
+        <span class="t-k">return</span> [
+            <span class="t-s">'issued_on'</span> =&gt; <span class="t-s">'date'</span>,
+            <span class="t-s">'due_on'</span> =&gt; <span class="t-s">'date'</span>,
+            <span class="t-s">'written_off_on'</span> =&gt; <span class="t-s">'date'</span>,
+            <span class="t-s">'net'</span> =&gt; <span class="t-s">'decimal:2'</span>,
+            <span class="t-s">'tax'</span> =&gt; <span class="t-s">'decimal:2'</span>,
+            <span class="t-s">'total'</span> =&gt; <span class="t-s">'decimal:2'</span>,
+        ];
+    }
+
+    <span class="t-k">public</span> <span class="t-k">function</span> customer(): BelongsTo
+    {
+        <span class="t-k">return</span> <span class="t-v">$this</span>-&gt;belongsTo(Customer::<span class="t-k">class</span>);
+    }
+
+    <span class="t-k">public</span> <span class="t-k">function</span> toPosting(<span class="t-k">string</span> <span class="t-v">$event</span>): PostingData
+    {
+        <span class="t-v">$data</span> = PostingData::make()
+            -&gt;currency(<span class="t-v">$this</span>-&gt;currency)
+            -&gt;party(<span class="t-v">$this</span>-&gt;customer)
+            -&gt;reference(<span class="t-v">$this</span>-&gt;number);
+
+        <span class="t-k">return</span> <span class="t-k">match</span> (<span class="t-v">$event</span>) {
+            <span class="t-s">'invoice.issued'</span> =&gt; <span class="t-v">$data</span>
+                -&gt;on(<span class="t-v">$this</span>-&gt;issued_on)
+                -&gt;dueOn(<span class="t-v">$this</span>-&gt;due_on)
+                -&gt;context(<span class="t-s">'category'</span>, <span class="t-v">$this</span>-&gt;category)
+                -&gt;dimension(<span class="t-s">'cost_center'</span>, <span class="t-v">$this</span>-&gt;branch)
+                -&gt;amount(<span class="t-s">'net'</span>, <span class="t-v">$this</span>-&gt;net)
+                -&gt;amount(<span class="t-s">'tax'</span>, <span class="t-v">$this</span>-&gt;tax)
+                -&gt;amount(<span class="t-s">'gross'</span>, <span class="t-v">$this</span>-&gt;total),
+            <span class="t-s">'invoice.written_off'</span> =&gt; <span class="t-v">$data</span>
+                -&gt;on(<span class="t-v">$this</span>-&gt;written_off_on)
+                -&gt;amount(<span class="t-s">'open'</span>, <span class="t-v">$this</span>-&gt;total),
+        };
+    }
+}</code></pre></figure>
+<p>Each event has its own entry and is edited and cancelled by its own name.</p>
+<h2 id="when-one-document-takes-back-another">When one document takes back another<a class="anchor" href="#when-one-document-takes-back-another" aria-label="Link to this section">#</a></h2>
+<p>A credit note, a return or a write-off lowers what the customer owes. Record it like any other document, then settle the two with each other, so that the invoice is no longer open:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$invoice</span>-&gt;update([<span class="t-s">'written_off_on'</span> =&gt; <span class="t-s">'2027-06-30'</span>]);
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.written_off'</span>);
+
+[<span class="t-v">$owed</span>, <span class="t-v">$writtenOff</span>] = <span class="t-v">$books</span>-&gt;openItems()-&gt;behind(<span class="t-v">$invoice</span>);
+<span class="t-v">$books</span>-&gt;openItems()-&gt;settle(<span class="t-v">$owed</span>, <span class="t-v">$writtenOff</span>);
+
+<span class="t-v">$books</span>-&gt;openItems()-&gt;of(<span class="t-v">$customer</span>)-&gt;count(); <span class="t-c">// 0</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The write-off</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5270</span>Bad debts</th><td>114.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>114.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>behind($document)</code> returns the open items of a document. For a credit note with a model of its own, take one item from each: <code>settle($books-&gt;openItems()-&gt;behind($invoice)-&gt;first(), $books-&gt;openItems()-&gt;behind($creditNote)-&gt;first())</code>. It settles as much as both have open.</p>
+<h2 id="find-the-entries-again">Find the entries again<a class="anchor" href="#find-the-entries-again" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$invoice</span>-&gt;accountingEntries()-&gt;count(); <span class="t-c">// 2</span>
+
+<span class="t-v">$entry</span> = <span class="t-v">$books</span>-&gt;recorder()-&gt;current(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.issued'</span>);
+<span class="t-v">$entry</span>-&gt;totalMoney()-&gt;amount(); <span class="t-c">// "114.00"</span>
+<span class="t-v">$entry</span>-&gt;source-&gt;is(<span class="t-v">$invoice</span>); <span class="t-c">// true</span></code></pre></figure>
+<p><code>accountingEntries</code> is an ordinary relation, so <code>Invoice::with('accountingEntries.lines.account')</code> and <code>Invoice::whereDoesntHave('accountingEntries')</code> work. The second one is a good daily check for issued invoices that were never recorded. A document that belongs to several companies has the entries of all of them.</p>
+<h2 id="cash-sales">Cash sales<a class="anchor" href="#cash-sales" aria-label="Link to this section">#</a></h2>
+<p>When the money arrives together with the sale, nobody owes anything. Leave out the party and debit the cash box directly, as in the <a href="recipes.html#a-shop-with-a-till">shop recipe</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="connect.html"><small>Previous</small>Connect an existing codebase</a><a href="posting-rules.html"><small>Next</small>Posting rules</a></nav>
+</main>
+</body>
+</html>

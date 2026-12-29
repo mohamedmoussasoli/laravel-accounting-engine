@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recurring entries, deferrals and shared costs | Laravel Accounting Engine</title>
+<meta name="description" content="The work that comes back every month: rent, a year of insurance spread over its months, and costs shared between cost centers.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html" aria-current=page>Recurring, deferrals, shared costs</a>
+<ul>
+<li><a href="#recurring-entries">Recurring entries</a></li>
+<li><a href="#deferrals">Deferrals</a></li>
+<li><a href="#shared-costs">Shared costs</a></li>
+<li><a href="#when-something-fails">When something fails</a></li>
+</ul>
+</li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Recurring entries, deferrals and shared costs</h1>
+<p class="lead">The work that comes back every month: rent, a year of insurance spread over its months, and costs shared between cost centers.</p>
+<p>All of it runs from one command, <code>accounting:recurring</code>. <a href="operations.html#schedule-the-commands">Schedule it</a> once, and it catches up on whatever was missed.</p>
+<h2 id="recurring-entries">Recurring entries<a class="anchor" href="#recurring-entries" aria-label="Link to this section">#</a></h2>
+<p>Describe the entry once, with the date of the first one:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Closing\Frequency;
+
+<span class="t-v">$rent</span> = <span class="t-v">$books</span>-&gt;recurring()-&gt;create(
+    <span class="t-s">'Office rent'</span>,
+    <span class="t-v">$books</span>-&gt;journal()
+        -&gt;on(<span class="t-s">'2027-01-31'</span>)
+        -&gt;memo(<span class="t-s">'Office rent'</span>)
+        -&gt;debit(<span class="t-s">'rent_expense'</span>, Money::of(<span class="t-s">'8000'</span>, <span class="t-s">'EGP'</span>))
+        -&gt;credit(<span class="t-s">'main_bank'</span>, Money::of(<span class="t-s">'8000'</span>, <span class="t-s">'EGP'</span>)),
+    Frequency::Monthly,
+);
+
+<span class="t-v">$run</span> = <span class="t-v">$books</span>-&gt;recurring()-&gt;run(until: <span class="t-s">'2027-02-28'</span>);
+
+count(<span class="t-v">$run</span>-&gt;entries); <span class="t-c">// 2</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>January</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5210</span>Rent</th><td>8,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>8,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>February, on the 28th</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5210</span>Rent</th><td>8,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>8,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>An entry of the 31st falls on the last day of shorter months, and comes back to the 31st after them.</p>
+<div class="table"><table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>every: 3</code></td><td>Every third month, or week, day or year</td></tr>
+<tr><td><code>until: '2027-12-31'</code> or <code>times: 12</code></td><td>When it ends</td></tr>
+<tr><td><code>asDraft: true</code></td><td>Makes drafts that a person posts</td></tr>
+<tr><td><code>change($rent, $entry)</code></td><td>Something else from the next time on, such as a higher rent</td></tr>
+<tr><td><code>pause()</code>, <code>resume($rent, from: ...)</code>, <code>skip()</code></td><td>Stop for a while, or leave one out</td></tr>
+</tbody></table></div>
+<h2 id="deferrals">Deferrals<a class="anchor" href="#deferrals" aria-label="Link to this section">#</a></h2>
+<p>A deferral spreads an amount over the months it belongs to. A year of insurance is paid in January, but costs something every month:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Closing\DeferralKind;
+
+<span class="t-c">// The bill of 12,000 was posted to prepaid_expenses</span>
+<span class="t-v">$insurance</span> = <span class="t-v">$books</span>-&gt;deferrals()-&gt;create(
+    <span class="t-s">'Insurance 2027'</span>,
+    DeferralKind::PrepaidExpense,
+    <span class="t-s">'insurance_expense'</span>,
+    Money::of(<span class="t-s">'12000'</span>, <span class="t-s">'EGP'</span>),
+    from: <span class="t-s">'2027-01-01'</span>,
+    to: <span class="t-s">'2027-12-31'</span>,
+);
+
+<span class="t-v">$books</span>-&gt;deferrals()-&gt;run(until: <span class="t-s">'2027-01-31'</span>);
+<span class="t-v">$books</span>-&gt;deferrals()-&gt;outstanding(<span class="t-v">$insurance</span>)-&gt;amount(); <span class="t-c">// "11000.00"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>January's part</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5255</span>Insurance</th><td>1,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1401</span>Prepaid expenses</th><td></td><td>1,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<div class="table"><table><thead><tr><th scope="col">Kind</th><th scope="col">Example</th><th scope="col">What you post yourself</th></tr></thead><tbody>
+<tr><td><code>PrepaidExpense</code></td><td>Insurance paid for a year</td><td>The bill, to <code>prepaid_expenses</code></td></tr>
+<tr><td><code>DeferredRevenue</code></td><td>A subscription paid for a year</td><td>The invoice, to <code>deferred_revenue</code></td></tr>
+<tr><td><code>AccruedExpense</code></td><td>Power you use now and get a bill for later</td><td>The bill when it comes, to <code>accrued_expenses</code></td></tr>
+<tr><td><code>AccruedRevenue</code></td><td>Work you will invoice at the end</td><td>The invoice when it goes out, to <code>accrued_revenue</code></td></tr>
+</tbody></table></div>
+<ul>
+<li><code>spread: Spread::Daily</code> counts days instead of months, for a period that starts in the middle of one.</li>
+<li><code>finish($deferral, on: ...)</code> posts all that is left, for example when a contract ends early.</li>
+<li><code>stop()</code> leaves the rest where it is until <code>resume()</code>.</li>
+</ul>
+<p><code>insurance_expense</code> in this example is a <a href="accounts.html#roles">role of our own</a>.</p>
+<h2 id="shared-costs">Shared costs<a class="anchor" href="#shared-costs" aria-label="Link to this section">#</a></h2>
+<p>Collect shared costs in one place during the month, and give them to the cost centers at the end. This is off at first:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;features()-&gt;enable(<span class="t-s">'allocations'</span>);
+
+<span class="t-v">$sharing</span> = <span class="t-v">$books</span>-&gt;allocations()-&gt;create(
+    <span class="t-s">'Head office'</span>,
+    accounts: [<span class="t-s">'5210'</span>, <span class="t-s">'5220'</span>],
+    dimension: <span class="t-s">'cost_center'</span>,
+    from: <span class="t-s">'OFFICE'</span>,
+    to: [<span class="t-s">'CAIRO'</span> =&gt; 60, <span class="t-s">'ALEX'</span> =&gt; 40],
+);
+
+<span class="t-v">$books</span>-&gt;allocations()-&gt;post(<span class="t-v">$sharing</span>, <span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Out of OFFICE, into CAIRO and ALEX</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5210</span>Rent</th><td>10,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">5210</span>Rent</th><td></td><td>10,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>The accounts keep their totals. Only the cost centers change. Posting it again moves only what was added since.</p>
+<p><code>from: null</code> shares what was posted without a cost center. <code>preview()</code> shows what would move, and <code>post(..., ratios: ['CAIRO' =&gt; 70, 'ALEX' =&gt; 30])</code> uses other shares once, such as the hours of that month.</p>
+<h2 id="when-something-fails">When something fails<a class="anchor" href="#when-something-fails" aria-label="Link to this section">#</a></h2>
+<p><code>run()</code> never stops halfway. What fails, for example because a month is closed, waits for the next run, and everything else goes on:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$run</span> = <span class="t-v">$books</span>-&gt;recurring()-&gt;run(until: <span class="t-s">'2027-03-31'</span>);
+
+<span class="t-v">$run</span>-&gt;entries;     <span class="t-c">// what was made</span>
+<span class="t-v">$run</span>-&gt;failures;    <span class="t-c">// what was not, each with its day and reason</span>
+<span class="t-v">$run</span>-&gt;waiting();   <span class="t-c">// what a person still has to post or approve</span></code></pre></figure>
+<p><code>accounting:recurring</code> prints the failures and ends with an exit code other than zero.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="loans.html"><small>Previous</small>Loans</a><a href="approvals.html"><small>Next</small>Approvals</a></nav>
+</main>
+</body>
+</html>

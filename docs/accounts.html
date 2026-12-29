@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart of accounts and roles | Laravel Accounting Engine</title>
+<meta name="description" content="The list of accounts of a company, and the names your code uses instead of account numbers.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html" aria-current=page>Chart of accounts</a>
+<ul>
+<li><a href="#start-from-a-bundled-chart">Start from a bundled chart</a></li>
+<li><a href="#add-change-and-remove-accounts">Add, change and remove accounts</a></li>
+<li><a href="#read-the-tree">Read the tree</a></li>
+<li><a href="#roles">Roles</a></li>
+<li><a href="#your-own-chart">Your own chart</a></li>
+</ul>
+</li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Chart of accounts and roles</h1>
+<p class="lead">The list of accounts of a company, and the names your code uses instead of account numbers.</p>
+<h2 id="start-from-a-bundled-chart">Start from a bundled chart<a class="anchor" href="#start-from-a-bundled-chart" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;applyChart(<span class="t-s">'general'</span>);</code></pre></figure>
+<div class="table"><table><thead><tr><th scope="col">Chart</th><th scope="col">For</th></tr></thead><tbody>
+<tr><td><code>general</code></td><td>Trading, services and manufacturing, in English and Arabic</td></tr>
+<tr><td><code>egypt</code></td><td>The same, plus legal reserve, provisions and stamp duty</td></tr>
+</tbody></table></div>
+<p>A chart is applied once, to a company that has no accounts yet. It comes completely or not at all. Both are listed under <a href="charts.html">Accounts, roles and rules</a>. They are a start: rename, add and remove whatever you need.</p>
+<h2 id="add-change-and-remove-accounts">Add, change and remove accounts<a class="anchor" href="#add-change-and-remove-accounts" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Enums\AccountType;
+
+<span class="t-v">$accounts</span> = <span class="t-v">$books</span>-&gt;accounts();
+
+<span class="t-v">$accounts</span>-&gt;create(<span class="t-s">'1111'</span>, <span class="t-s">'CIB dollars'</span>, AccountType::Asset, parent: <span class="t-s">'1100'</span>, currency: <span class="t-s">'USD'</span>, monetary: <span class="t-k">true</span>);
+<span class="t-v">$accounts</span>-&gt;update(<span class="t-s">'1111'</span>, [<span class="t-s">'name'</span> =&gt; [<span class="t-s">'en'</span> =&gt; <span class="t-s">'CIB USD'</span>, <span class="t-s">'ar'</span> =&gt; <span class="t-s">'بنك CIB دولار'</span>]]);
+<span class="t-v">$accounts</span>-&gt;delete(<span class="t-s">'1111'</span>);</code></pre></figure>
+<div class="table"><table><thead><tr><th scope="col">Option</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>parent</code></td><td>The account above it. It must be a group of the same type</td></tr>
+<tr><td><code>group</code></td><td>It only groups others. Nothing can be posted to it</td></tr>
+<tr><td><code>currency</code></td><td>The only currency it accepts. Without it, any</td></tr>
+<tr><td><code>monetary</code></td><td>Money or something that will be paid in money. Foreign balances on it are <a href="currencies.html#revaluation-at-the-end-of-a-month">revalued</a></td></tr>
+<tr><td><code>control</code></td><td>Every line needs a <a href="concepts.html#parties-and-control-accounts">party</a></td></tr>
+<tr><td><code>normalSide</code></td><td>For accounts that go the other way, such as accumulated depreciation</td></tr>
+</tbody></table></div>
+<p>A name is one text, or one per language. Reports use the language of the application.</p>
+<p>An account with entries cannot be deleted, because its history needs it. Deactivate it instead, and nothing new can be posted to it: <code>$accounts-&gt;update('5240', ['is_active' =&gt; false])</code>. What decides how old entries are read, such as its type, is locked after the first entry.</p>
+<h2 id="read-the-tree">Read the tree<a class="anchor" href="#read-the-tree" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-k">foreach</span> (<span class="t-v">$books</span>-&gt;accounts()-&gt;tree() <span class="t-k">as</span> [<span class="t-s">'account'</span> =&gt; <span class="t-v">$account</span>, <span class="t-s">'level'</span> =&gt; <span class="t-v">$level</span>]) {
+    <span class="t-c">// Parents come before their children</span>
+}
+
+<span class="t-v">$books</span>-&gt;accounts()-&gt;find(<span class="t-s">'4101'</span>)-&gt;type-&gt;value; <span class="t-c">// "revenue"</span></code></pre></figure>
+<p><code>find()</code> returns <code>null</code> when there is no such account, and <code>$books-&gt;account('4101')</code> throws.</p>
+<h2 id="roles">Roles<a class="anchor" href="#roles" aria-label="Link to this section">#</a></h2>
+<p>A role is what an account is for. Your code, the rules and the package itself only know roles, so any chart works:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;roles()-&gt;resolve(<span class="t-s">'sales_revenue'</span>)-&gt;code; <span class="t-c">// "4101"</span>
+
+<span class="t-v">$books</span>-&gt;roles()-&gt;assign(<span class="t-s">'sales_revenue'</span>, <span class="t-s">'4102'</span>);
+<span class="t-v">$books</span>-&gt;roles()-&gt;resolve(<span class="t-s">'sales_revenue'</span>)-&gt;code; <span class="t-c">// "4102"</span></code></pre></figure>
+<p>Make up roles of your own whenever a rule needs an account that no bundled role describes:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Ledger\Enums\AccountType;
+
+<span class="t-v">$books</span>-&gt;accounts()-&gt;create(<span class="t-s">'4110'</span>, <span class="t-s">'Delivery fees'</span>, AccountType::Revenue, parent: <span class="t-s">'4000'</span>);
+<span class="t-v">$books</span>-&gt;roles()-&gt;assign(<span class="t-s">'delivery_revenue'</span>, <span class="t-s">'4110'</span>);</code></pre></figure>
+<p><code>$books-&gt;roles()-&gt;all()</code> returns every role with its account code, which is handy for a settings screen.</p>
+<p>An account can change its role at any time. Old entries stay on the old account, and only new ones go to the new one.</p>
+<h3 id="another-account-in-some-cases">Another account in some cases<a class="anchor" href="#another-account-in-some-cases" aria-label="Link to this section">#</a></h3>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;roles()-&gt;override(<span class="t-s">'sales_revenue'</span>, <span class="t-s">'4102'</span>, when: [<span class="t-s">'category'</span> =&gt; <span class="t-s">'services'</span>]);
+
+<span class="t-v">$books</span>-&gt;roles()-&gt;resolve(<span class="t-s">'sales_revenue'</span>, [<span class="t-s">'category'</span> =&gt; <span class="t-s">'services'</span>])-&gt;code; <span class="t-c">// "4102"</span>
+<span class="t-v">$books</span>-&gt;roles()-&gt;resolve(<span class="t-s">'sales_revenue'</span>)-&gt;code; <span class="t-c">// "4101"</span></code></pre></figure>
+<p>The conditions are compared with the context of a document or a line. <a href="posting-rules.html#different-accounts-for-different-cases">Posting rules</a> shows it with a document. <code>removeOverride('sales_revenue', ['category' =&gt; 'services'])</code> takes it back.</p>
+<h2 id="your-own-chart">Your own chart<a class="anchor" href="#your-own-chart" aria-label="Link to this section">#</a></h2>
+<p>A chart is an array, so it can live in a file of your application:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span> = Accounting::createEntity(<span class="t-s">'MINI'</span>, <span class="t-s">'Small shop'</span>, <span class="t-s">'EGP'</span>);
+
+<span class="t-v">$books</span>-&gt;applyChart([
+    [<span class="t-s">'code'</span> =&gt; <span class="t-s">'1'</span>, <span class="t-s">'name'</span> =&gt; <span class="t-s">'Assets'</span>, <span class="t-s">'type'</span> =&gt; <span class="t-s">'asset'</span>, <span class="t-s">'children'</span> =&gt; [
+        [<span class="t-s">'code'</span> =&gt; <span class="t-s">'11'</span>, <span class="t-s">'name'</span> =&gt; <span class="t-s">'Cash'</span>, <span class="t-s">'monetary'</span> =&gt; <span class="t-k">true</span>, <span class="t-s">'role'</span> =&gt; <span class="t-s">'main_cash'</span>],
+        [<span class="t-s">'code'</span> =&gt; <span class="t-s">'12'</span>, <span class="t-s">'name'</span> =&gt; <span class="t-s">'Customers'</span>, <span class="t-s">'control'</span> =&gt; <span class="t-k">true</span>, <span class="t-s">'monetary'</span> =&gt; <span class="t-k">true</span>, <span class="t-s">'role'</span> =&gt; <span class="t-s">'accounts_receivable'</span>],
+        [<span class="t-s">'code'</span> =&gt; <span class="t-s">'19'</span>, <span class="t-s">'name'</span> =&gt; <span class="t-s">'Depreciation'</span>, <span class="t-s">'contra'</span> =&gt; <span class="t-k">true</span>, <span class="t-s">'role'</span> =&gt; <span class="t-s">'accumulated_depreciation'</span>],
+    ]],
+    [<span class="t-s">'code'</span> =&gt; <span class="t-s">'3'</span>, <span class="t-s">'name'</span> =&gt; <span class="t-s">'Equity'</span>, <span class="t-s">'type'</span> =&gt; <span class="t-s">'equity'</span>, <span class="t-s">'children'</span> =&gt; [
+        [<span class="t-s">'code'</span> =&gt; <span class="t-s">'31'</span>, <span class="t-s">'name'</span> =&gt; <span class="t-s">'Capital'</span>, <span class="t-s">'role'</span> =&gt; <span class="t-s">'capital'</span>],
+    ]],
+    [<span class="t-s">'code'</span> =&gt; <span class="t-s">'4'</span>, <span class="t-s">'name'</span> =&gt; <span class="t-s">'Revenue'</span>, <span class="t-s">'type'</span> =&gt; <span class="t-s">'revenue'</span>, <span class="t-s">'children'</span> =&gt; [
+        [<span class="t-s">'code'</span> =&gt; <span class="t-s">'41'</span>, <span class="t-s">'name'</span> =&gt; <span class="t-s">'Sales'</span>, <span class="t-s">'role'</span> =&gt; <span class="t-s">'sales_revenue'</span>],
+    ]],
+]);
+
+<span class="t-v">$books</span>-&gt;balance(<span class="t-s">'11'</span>)-&gt;base-&gt;amount(); <span class="t-c">// "0.00"</span></code></pre></figure>
+<p>An account with <code>children</code> becomes a group, and children take the type of their parent.</p>
+<ul>
+<li><strong>Missing roles.</strong> The package says <code>AccountRoleNotMapped</code> when it needs a role that no account has. Give the accounts of your chart the <a href="charts.html#roles">bundled role names</a> for every feature you use.</li>
+<li><strong>Report headings.</strong> The income statement and the cash flow know the codes of the bundled charts. With your own codes, change <a href="configuration.html#reports"><code>reports</code></a> in the config, or your sales are listed under "other revenue".</li>
+</ul>
+<nav class="pager" aria-label="Previous and next page"><a href="testing.html"><small>Previous</small>Test your integration</a><a href="entries.html"><small>Next</small>Journal entries</a></nav>
+</main>
+</body>
+</html>

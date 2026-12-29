@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Several companies | Laravel Accounting Engine</title>
+<meta name="description" content="One application can keep the books of many companies, branches with their own books, or tenants. Each gets its own accounts, years, numbers and settings.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html" aria-current=page>Several companies</a>
+<ul>
+<li><a href="#create-a-company">Create a company</a></li>
+<li><a href="#tell-the-package-which-company-is-in-use">Tell the package which company is in use</a></li>
+<li><a href="#keep-them-apart">Keep them apart</a></li>
+<li><a href="#settings-of-one-company">Settings of one company</a></li>
+<li><a href="#a-database-for-every-tenant">A database for every tenant</a></li>
+<li><a href="#branches">Branches</a></li>
+</ul>
+</li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Several companies</h1>
+<p class="lead">One application can keep the books of many companies, branches with their own books, or tenants. Each gets its own accounts, years, numbers and settings.</p>
+<h2 id="create-a-company">Create a company<a class="anchor" href="#create-a-company" aria-label="Link to this section">#</a></h2>
+<p>Let your own model own the books, so that you never have to remember a code:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span> = Accounting::createEntity(<span class="t-s">'NILE'</span>, <span class="t-s">'Nile Foods'</span>, <span class="t-s">'EGP'</span>, owner: <span class="t-v">$company</span>);
+<span class="t-v">$books</span>-&gt;applyChart(<span class="t-s">'general'</span>);
+<span class="t-v">$books</span>-&gt;periods()-&gt;createYear(<span class="t-s">'2027-01-01'</span>);
+
+Accounting::<span class="t-k">for</span>(<span class="t-v">$company</span>)-&gt;entity-&gt;code; <span class="t-c">// "NILE"</span></code></pre></figure>
+<p>Do this in one transaction, in the action that creates the company or signs up the tenant. The code must be unique. The base currency is locked after the first entry.</p>
+<h2 id="tell-the-package-which-company-is-in-use">Tell the package which company is in use<a class="anchor" href="#tell-the-package-which-company-is-in-use" aria-label="Link to this section">#</a></h2>
+<p><code>Accounting::current()</code> asks a resolver. The default one works while there is one company. With more, write your own:</p>
+<figure class="code"><figcaption>app/Accounting/CurrentCompany.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Accounting;
+
+<span class="t-k">use</span> Illuminate\Database\Eloquent\Model;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\EntityResolver;
+
+<span class="t-k">class</span> CurrentCompany <span class="t-k">implements</span> EntityResolver
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> current(): ?Model
+    {
+        <span class="t-k">return</span> auth()-&gt;user()?-&gt;company;
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'entity_resolver'</span> =&gt; App\Accounting\CurrentCompany::<span class="t-k">class</span>,</code></pre></figure>
+<figure class="code"><pre><code class="php">Accounting::current()-&gt;entity-&gt;code; <span class="t-c">// "NILE"</span></code></pre></figure>
+<p>It may return your model, an entity, or its code. When it returns <code>null</code>, <code>current()</code> is refused instead of guessing.</p>
+<div class="note warning"><p>Jobs, commands and webhooks have no signed-in user. Pass the company to them and use <code>Accounting::for($company)</code>.</p></div>
+<h2 id="keep-them-apart">Keep them apart<a class="anchor" href="#keep-them-apart" aria-label="Link to this section">#</a></h2>
+<p>The package never mixes companies: an account, a payment or a period of one is refused in the books of another. Two things are still up to you:</p>
+<ul>
+<li><strong>Which company a user may see.</strong> <code>Accounting::for($company)</code> does not ask who is signed in. Check it in a policy, as for any other record of that company.</li>
+<li><strong>Models you load yourself.</strong> <code>JournalEntry::query()</code> returns the entries of all companies. Add <code>-&gt;where('entity_id', $books-&gt;entity-&gt;id)</code>, or start from <code>$books</code>.</li>
+</ul>
+<h2 id="settings-of-one-company">Settings of one company<a class="anchor" href="#settings-of-one-company" aria-label="Link to this section">#</a></h2>
+<p>The config is for all of them. In the database, each company can have its own:</p>
+<div class="table"><table><thead><tr><th scope="col"></th><th scope="col">For all, in the config</th><th scope="col">For one company</th></tr></thead><tbody>
+<tr><td>Features</td><td><code>features</code></td><td><code>$books-&gt;features()-&gt;enable('loans')</code></td></tr>
+<tr><td>Posting rules</td><td><code>rules</code></td><td><code>$books-&gt;rules()-&gt;define(...)</code></td></tr>
+<tr><td>Accounts</td><td></td><td><code>$books-&gt;roles()-&gt;assign(...)</code> and <code>override(...)</code></td></tr>
+<tr><td>Exchange rates</td><td><code>rates()-&gt;set(..., shared: true)</code></td><td><code>rates()-&gt;set(...)</code>. Its own rate wins</td></tr>
+</tbody></table></div>
+<h2 id="a-database-for-every-tenant">A database for every tenant<a class="anchor" href="#a-database-for-every-tenant" aria-label="Link to this section">#</a></h2>
+<p>When every tenant has its own database, the tables of the package belong there too:</p>
+<ol>
+<li>Set <code>run_migrations</code> to <code>false</code> in <code>config/accounting.php</code>.</li>
+<li>Publish the migrations: <code>php artisan vendor:publish --tag=accounting-migrations</code>.</li>
+<li>Move them to the folder with the migrations of your tenants, and let your tenancy package run them.</li>
+<li>Create the company after its database exists, with the connection of the tenant active.</li>
+</ol>
+<p>The package uses the default connection, so your tenancy package must switch that one. Run the scheduled commands once per tenant. This setup is not covered by the tests of the package, so test it in your application first.</p>
+<h2 id="branches">Branches<a class="anchor" href="#branches" aria-label="Link to this section">#</a></h2>
+<p>A branch that has no books of its own is not a company. Make it a <a href="dimensions.html">dimension</a>, and you get its income statement without a second chart, a second year and a second set of numbers.</p>
+<p>To add several real companies up, see <a href="consolidation.html">Consolidation</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="existing-data.html"><small>Previous</small>Bring in existing data</a><a href="recipes.html"><small>Next</small>Recipes</a></nav>
+</main>
+</body>
+</html>

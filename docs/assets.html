@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fixed assets | Laravel Accounting Engine</title>
+<meta name="description" content="Machines, cars and buildings, from the day they are bought to the day they go, with depreciation posted for you.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html" aria-current=page>Fixed assets</a>
+<ul>
+<li><a href="#buy-an-asset">Buy an asset</a></li>
+<li><a href="#depreciate">Depreciate</a></li>
+<li><a href="#what-happens-on-the-way">What happens on the way</a></li>
+<li><a href="#sell-or-scrap-it">Sell or scrap it</a></li>
+</ul>
+</li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Fixed assets</h1>
+<p class="lead">Machines, cars and buildings, from the day they are bought to the day they go, with depreciation posted for you.</p>
+<h2 id="buy-an-asset">Buy an asset<a class="anchor" href="#buy-an-asset" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$assets</span> = <span class="t-v">$books</span>-&gt;assets();
+
+<span class="t-v">$loom</span> = <span class="t-v">$assets</span>-&gt;acquire(<span class="t-s">'Loom'</span>, Money::of(<span class="t-s">'120000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-01-01'</span>)
+    -&gt;category(<span class="t-s">'Machines'</span>)
+    -&gt;straightLine(60)
+    -&gt;residual(Money::of(<span class="t-s">'12000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;payFrom(<span class="t-s">'main_bank'</span>);
+
+<span class="t-v">$loom</span>-&gt;number; <span class="t-c">// "FA-000001"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1501</span>Fixed assets at cost</th><td>120,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>120,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">How it loses value</th></tr></thead><tbody>
+<tr><td><code>straightLine(60)</code></td><td>The same every month, for 60 months</td></tr>
+<tr><td><code>decliningBalance('25', 60)</code></td><td>25% a year of what is left, for at most 60 months</td></tr>
+<tr><td><code>byUnits(100000)</code></td><td>By what it makes. Tell it with <code>$assets-&gt;produce($asset, 1200, '2027-01-31')</code></td></tr>
+<tr><td>None of them</td><td>It does not, like land</td></tr>
+</tbody></table></div>
+<p>The first month counts whole. With <code>byDay()</code> the days are counted. <code>residual()</code> is what it is still worth at the end, and <code>startingOn()</code> starts depreciation on another day than the purchase.</p>
+<h3 id="bought-with-a-bill">Bought with a bill<a class="anchor" href="#bought-with-a-bill" aria-label="Link to this section">#</a></h3>
+<p>Post the bill to <code>fixed_assets</code>, then register the asset. <code>register()</code> posts nothing, because the cost is in the books already:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;documents()
+    -&gt;bill(<span class="t-v">$supplier</span>)
+    -&gt;on(<span class="t-s">'2027-01-10'</span>)
+    -&gt;reference(<span class="t-s">'M-7'</span>)
+    -&gt;line(<span class="t-s">'Laptop'</span>, <span class="t-s">'36000'</span>, account: <span class="t-s">'fixed_assets'</span>)
+    -&gt;issue();
+
+<span class="t-v">$laptop</span> = <span class="t-v">$assets</span>-&gt;acquire(<span class="t-s">'Laptop'</span>, Money::of(<span class="t-s">'36000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-01-10'</span>)
+    -&gt;straightLine(36)
+    -&gt;register();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The bill</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1501</span>Fixed assets at cost</th><td>36,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2101</span>Accounts payable</th><td></td><td>36,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h3 id="an-asset-you-already-have">An asset you already have<a class="anchor" href="#an-asset-you-already-have" aria-label="Link to this section">#</a></h3>
+<p>Its cost and depreciation are in the <a href="existing-data.html#balances">opening balances</a>. Register it with what was depreciated so far and the months that are left. Its date here is the first day of these books, not the day it was bought:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$van</span> = <span class="t-v">$assets</span>-&gt;acquire(<span class="t-s">'Van'</span>, Money::of(<span class="t-s">'90000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-01-01'</span>)
+    -&gt;straightLine(30)
+    -&gt;alreadyDepreciated(Money::of(<span class="t-s">'40000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;register();
+
+<span class="t-v">$assets</span>-&gt;value(<span class="t-v">$van</span>)-&gt;bookValue()-&gt;amount(); <span class="t-c">// "50000.00"</span></code></pre></figure>
+<h2 id="depreciate">Depreciate<a class="anchor" href="#depreciate" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$run</span> = <span class="t-v">$assets</span>-&gt;depreciate(until: <span class="t-s">'2027-01-31'</span>);
+
+count(<span class="t-v">$run</span>-&gt;entries); <span class="t-c">// 3</span>
+<span class="t-v">$run</span>-&gt;failures; <span class="t-c">// []</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The loom</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5260</span>Depreciation</th><td>1,800.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1590</span>Accumulated depreciation</th><td></td><td>1,800.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>The laptop</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5260</span>Depreciation</th><td>1,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1590</span>Accumulated depreciation</th><td></td><td>1,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>The van</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5260</span>Depreciation</th><td>1,666.67</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1590</span>Accumulated depreciation</th><td></td><td>1,666.67</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>accounting:recurring</code> does this every night, for every month that has ended. An asset that fails, for example because the month is closed, waits for the next run and does not hold up the others.</p>
+<p>The depreciation of a machine in a workshop belongs to the cost of production. Add <code>-&gt;accounts(expense: 'manufacturing_overhead')</code>, and <code>-&gt;dimensions(['cost_center' =&gt; 'CAIRO'])</code> for its branch.</p>
+<p><code>$assets-&gt;schedule($loom)</code> lists what is still to come, and <code>$assets-&gt;register('2027-12-31')</code> is the report of all assets.</p>
+<h2 id="what-happens-on-the-way">What happens on the way<a class="anchor" href="#what-happens-on-the-way" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>improve($asset, $cost, $on, payFrom: 'main_bank')</code></td><td>A part or an upgrade. It is spread over the life that is left</td></tr>
+<tr><td><code>change($asset, life: 72, residual: $money)</code></td><td>Another idea of what is still to come. The past stays</td></tr>
+<tr><td><code>revalue($asset, $worth, $on)</code></td><td>A new value. More goes to equity, less is a loss</td></tr>
+</tbody></table></div>
+<h2 id="sell-or-scrap-it">Sell or scrap it<a class="anchor" href="#sell-or-scrap-it" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$assets</span>-&gt;sell(<span class="t-v">$laptop</span>, Money::of(<span class="t-s">'30000'</span>, <span class="t-s">'EGP'</span>), on: <span class="t-s">'2027-02-28'</span>, into: <span class="t-s">'main_bank'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>February is depreciated first</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5260</span>Depreciation</th><td>1,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1590</span>Accumulated depreciation</th><td></td><td>1,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>The sale</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>30,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">1590</span>Accumulated depreciation</th><td>2,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">5290</span>Losses on disposal of assets</th><td>4,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1501</span>Fixed assets at cost</th><td></td><td>36,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>To sell it with an invoice, leave <code>into</code> out. The price then waits on the role <code>asset_disposals</code>. Put the line of the invoice on that account, and it comes back to zero. <code>scrap($asset, $on)</code> throws an asset away, and what it was still worth is a loss.</p>
+<p><code>undo($asset)</code> takes back the last thing that happened to an asset. Do it again for the one before. Its entries cannot be reversed in any other way.</p>
+<p>An asset bought in a foreign currency keeps the value of that day.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="bank-reconciliation.html"><small>Previous</small>Bank reconciliation</a><a href="loans.html"><small>Next</small>Loans</a></nav>
+</main>
+</body>
+</html>

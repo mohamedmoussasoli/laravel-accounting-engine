@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts, roles and rules | Laravel Accounting Engine</title>
+<meta name="description" content="What the bundled charts contain, the role of every account, and the events of the ready-made rules.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html" aria-current=page>Accounts, roles and rules</a>
+<ul>
+<li><a href="#the-general-chart">The general chart</a></li>
+<li><a href="#the-egyptian-chart">The Egyptian chart</a></li>
+<li><a href="#roles">Roles</a></li>
+<li><a href="#events-of-the-ready-made-rules">Events of the ready-made rules</a></li>
+</ul>
+</li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Accounts, roles and rules</h1>
+<p class="lead">What the bundled charts contain, the role of every account, and the events of the ready-made rules.</p>
+<h2 id="the-general-chart">The general chart<a class="anchor" href="#the-general-chart" aria-label="Link to this section">#</a></h2>
+<p>Bold accounts are groups. "Party" marks a <a href="concepts.html#parties-and-control-accounts">control account</a>, and "revalued" an account whose <a href="currencies.html#revaluation-at-the-end-of-a-month">foreign balances follow the rate</a>.</p>
+<h3 id="assets">Assets<a class="anchor" href="#assets" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Code</th><th scope="col">Account</th><th scope="col">Arabic</th><th scope="col">Role</th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>1000</code></td><td><strong>Assets</strong></td><td>الأصول</td><td></td><td></td></tr>
+<tr><td><code>1100</code></td><td><strong>Cash and cash equivalents</strong></td><td>النقدية وما في حكمها</td><td></td><td></td></tr>
+<tr><td><code>1101</code></td><td>Main cash</td><td>الخزينة الرئيسية</td><td><code>main_cash</code></td><td>revalued</td></tr>
+<tr><td><code>1102</code></td><td>Petty cash</td><td>العهدة النقدية</td><td><code>petty_cash</code></td><td>revalued</td></tr>
+<tr><td><code>1110</code></td><td>Main bank</td><td>البنك الرئيسي</td><td><code>main_bank</code></td><td>revalued</td></tr>
+<tr><td><code>1190</code></td><td>Cash in transit</td><td>نقدية بالطريق</td><td><code>cash_in_transit</code></td><td>revalued</td></tr>
+<tr><td><code>1200</code></td><td><strong>Receivables</strong></td><td>المدينون</td><td></td><td></td></tr>
+<tr><td><code>1201</code></td><td>Accounts receivable</td><td>العملاء</td><td><code>accounts_receivable</code></td><td>party, revalued</td></tr>
+<tr><td><code>1210</code></td><td>Notes receivable</td><td>أوراق قبض</td><td><code>notes_receivable</code></td><td>revalued</td></tr>
+<tr><td><code>1220</code></td><td>Employee advances</td><td>سلف وعهد العاملين</td><td><code>employee_advances</code></td><td>party, revalued</td></tr>
+<tr><td><code>1230</code></td><td>Advances to suppliers</td><td>دفعات مقدمة للموردين</td><td><code>supplier_advances</code></td><td>party</td></tr>
+<tr><td><code>1240</code></td><td>Loans granted</td><td>قروض ممنوحة للغير</td><td><code>loans_receivable</code></td><td>revalued</td></tr>
+<tr><td><code>1250</code></td><td>Due from group companies</td><td>مستحق من شركات المجموعة</td><td><code>intercompany_receivable</code></td><td>revalued</td></tr>
+<tr><td><code>1290</code></td><td>Allowance for doubtful accounts</td><td>مخصص ديون مشكوك في تحصيلها</td><td><code>doubtful_accounts_allowance</code></td><td>revalued, contra</td></tr>
+<tr><td><code>1300</code></td><td><strong>Inventory</strong></td><td>المخزون</td><td></td><td></td></tr>
+<tr><td><code>1301</code></td><td>Merchandise</td><td>بضاعة</td><td><code>inventory</code></td><td></td></tr>
+<tr><td><code>1310</code></td><td>Raw materials</td><td>خامات</td><td><code>raw_materials</code></td><td></td></tr>
+<tr><td><code>1320</code></td><td>Work in progress</td><td>إنتاج تحت التشغيل</td><td><code>work_in_progress</code></td><td></td></tr>
+<tr><td><code>1330</code></td><td>Finished goods</td><td>إنتاج تام</td><td><code>finished_goods</code></td><td></td></tr>
+<tr><td><code>1340</code></td><td>Packaging and supplies</td><td>مواد تعبئة ومهمات</td><td><code>supplies</code></td><td></td></tr>
+<tr><td><code>1400</code></td><td><strong>Other current assets</strong></td><td>أصول متداولة أخرى</td><td></td><td></td></tr>
+<tr><td><code>1401</code></td><td>Prepaid expenses</td><td>مصروفات مدفوعة مقدما</td><td><code>prepaid_expenses</code></td><td></td></tr>
+<tr><td><code>1410</code></td><td>Input VAT</td><td>ضريبة القيمة المضافة على المشتريات</td><td><code>vat_input</code></td><td>revalued</td></tr>
+<tr><td><code>1420</code></td><td>Withholding tax receivable</td><td>ضريبة خصم من المنبع مدينة</td><td><code>withholding_receivable</code></td><td>revalued</td></tr>
+<tr><td><code>1430</code></td><td>Accrued revenue</td><td>إيرادات مستحقة</td><td><code>accrued_revenue</code></td><td>revalued</td></tr>
+<tr><td><code>1500</code></td><td><strong>Fixed assets</strong></td><td>الأصول الثابتة</td><td></td><td></td></tr>
+<tr><td><code>1501</code></td><td>Fixed assets at cost</td><td>الأصول الثابتة بالتكلفة</td><td><code>fixed_assets</code></td><td></td></tr>
+<tr><td><code>1580</code></td><td>Asset disposals in progress</td><td>أصول تحت الاستبعاد</td><td><code>asset_disposals</code></td><td></td></tr>
+<tr><td><code>1590</code></td><td>Accumulated depreciation</td><td>مجمع الإهلاك</td><td><code>accumulated_depreciation</code></td><td>contra</td></tr>
+<tr><td><code>1700</code></td><td><strong>Investments</strong></td><td>الاستثمارات</td><td></td><td></td></tr>
+<tr><td><code>1701</code></td><td>Investments in subsidiaries</td><td>استثمارات في شركات تابعة</td><td><code>investments_in_subsidiaries</code></td><td></td></tr>
+<tr><td><code>1801</code></td><td>Goodwill</td><td>الشهرة</td><td><code>goodwill</code></td><td></td></tr>
+</tbody></table></div>
+<h3 id="liabilities">Liabilities<a class="anchor" href="#liabilities" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Code</th><th scope="col">Account</th><th scope="col">Arabic</th><th scope="col">Role</th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>2000</code></td><td><strong>Liabilities</strong></td><td>الالتزامات</td><td></td><td></td></tr>
+<tr><td><code>2100</code></td><td><strong>Payables</strong></td><td>الدائنون</td><td></td><td></td></tr>
+<tr><td><code>2101</code></td><td>Accounts payable</td><td>الموردون</td><td><code>accounts_payable</code></td><td>party, revalued</td></tr>
+<tr><td><code>2110</code></td><td>Notes payable</td><td>أوراق دفع</td><td><code>notes_payable</code></td><td>revalued</td></tr>
+<tr><td><code>2120</code></td><td>Advances from customers</td><td>دفعات مقدمة من العملاء</td><td><code>customer_advances</code></td><td>party</td></tr>
+<tr><td><code>2130</code></td><td>Accrued expenses</td><td>مصروفات مستحقة</td><td><code>accrued_expenses</code></td><td>revalued</td></tr>
+<tr><td><code>2140</code></td><td>Salaries payable</td><td>رواتب مستحقة</td><td><code>salaries_payable</code></td><td>revalued</td></tr>
+<tr><td><code>2150</code></td><td>Deferred revenue</td><td>إيرادات مؤجلة</td><td><code>deferred_revenue</code></td><td></td></tr>
+<tr><td><code>2160</code></td><td>Goods received, not invoiced</td><td>بضاعة مستلمة لم تصل فواتيرها</td><td><code>goods_received</code></td><td></td></tr>
+<tr><td><code>2170</code></td><td>Due to group companies</td><td>مستحق لشركات المجموعة</td><td><code>intercompany_payable</code></td><td>revalued</td></tr>
+<tr><td><code>2200</code></td><td><strong>Taxes and contributions</strong></td><td>الضرائب والاشتراكات</td><td></td><td></td></tr>
+<tr><td><code>2201</code></td><td>Output VAT</td><td>ضريبة القيمة المضافة على المبيعات</td><td><code>vat_output</code></td><td>revalued</td></tr>
+<tr><td><code>2210</code></td><td>Withholding tax payable</td><td>ضريبة خصم من المنبع دائنة</td><td><code>withholding_payable</code></td><td>revalued</td></tr>
+<tr><td><code>2220</code></td><td>Payroll tax payable</td><td>ضريبة الرواتب</td><td><code>payroll_tax_payable</code></td><td>revalued</td></tr>
+<tr><td><code>2230</code></td><td>Social insurance payable</td><td>التأمينات الاجتماعية</td><td><code>social_insurance_payable</code></td><td>revalued</td></tr>
+<tr><td><code>2240</code></td><td>Income tax payable</td><td>ضريبة الدخل المستحقة</td><td><code>income_tax_payable</code></td><td>revalued</td></tr>
+<tr><td><code>2300</code></td><td><strong>Loans</strong></td><td>القروض</td><td></td><td></td></tr>
+<tr><td><code>2301</code></td><td>Bank loans</td><td>قروض بنكية</td><td><code>loans_payable</code></td><td>revalued</td></tr>
+</tbody></table></div>
+<h3 id="equity">Equity<a class="anchor" href="#equity" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Code</th><th scope="col">Account</th><th scope="col">Arabic</th><th scope="col">Role</th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>3000</code></td><td><strong>Equity</strong></td><td>حقوق الملكية</td><td></td><td></td></tr>
+<tr><td><code>3101</code></td><td>Capital</td><td>رأس المال</td><td><code>capital</code></td><td></td></tr>
+<tr><td><code>3201</code></td><td>Retained earnings</td><td>الأرباح المرحلة</td><td><code>retained_earnings</code></td><td></td></tr>
+<tr><td><code>3301</code></td><td>Owner current account</td><td>جاري المالك</td><td><code>owner_current</code></td><td></td></tr>
+<tr><td><code>3401</code></td><td>Currency translation reserve</td><td>احتياطي ترجمة العملات</td><td><code>translation_reserve</code></td><td></td></tr>
+<tr><td><code>3501</code></td><td>Revaluation surplus</td><td>فائض إعادة التقييم</td><td><code>revaluation_surplus</code></td><td></td></tr>
+<tr><td><code>3601</code></td><td>Non-controlling interests</td><td>حقوق الحصص غير المسيطرة</td><td><code>non_controlling_interests</code></td><td></td></tr>
+<tr><td><code>3901</code></td><td>Opening balance equity</td><td>أرصدة افتتاحية وسيطة</td><td><code>opening_balances</code></td><td></td></tr>
+</tbody></table></div>
+<h3 id="revenue">Revenue<a class="anchor" href="#revenue" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Code</th><th scope="col">Account</th><th scope="col">Arabic</th><th scope="col">Role</th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>4000</code></td><td><strong>Revenue</strong></td><td>الإيرادات</td><td></td><td></td></tr>
+<tr><td><code>4101</code></td><td>Sales</td><td>المبيعات</td><td><code>sales_revenue</code></td><td></td></tr>
+<tr><td><code>4102</code></td><td>Services</td><td>إيرادات خدمات</td><td><code>service_revenue</code></td><td></td></tr>
+<tr><td><code>4103</code></td><td>Sales to group companies</td><td>مبيعات لشركات المجموعة</td><td><code>intercompany_revenue</code></td><td></td></tr>
+<tr><td><code>4190</code></td><td>Sales returns</td><td>مردودات المبيعات</td><td><code>sales_returns</code></td><td>contra</td></tr>
+<tr><td><code>4191</code></td><td>Sales discounts</td><td>خصم مسموح به</td><td><code>sales_discounts</code></td><td>contra</td></tr>
+<tr><td><code>4201</code></td><td>Other income</td><td>إيرادات أخرى</td><td><code>other_income</code></td><td></td></tr>
+<tr><td><code>4202</code></td><td>Gains on disposal of assets</td><td>أرباح استبعاد أصول</td><td><code>asset_disposal_gain</code></td><td></td></tr>
+<tr><td><code>4210</code></td><td>Interest income</td><td>فوائد دائنة</td><td><code>interest_income</code></td><td></td></tr>
+<tr><td><code>4220</code></td><td>Dividend income</td><td>إيرادات توزيعات أرباح</td><td><code>dividend_income</code></td><td></td></tr>
+<tr><td><code>4301</code></td><td>Realized exchange gains</td><td>أرباح فروق عملة محققة</td><td><code>fx_gain_realized</code></td><td></td></tr>
+<tr><td><code>4302</code></td><td>Unrealized exchange gains</td><td>أرباح فروق عملة غير محققة</td><td><code>fx_gain_unrealized</code></td><td></td></tr>
+</tbody></table></div>
+<h3 id="expenses">Expenses<a class="anchor" href="#expenses" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Code</th><th scope="col">Account</th><th scope="col">Arabic</th><th scope="col">Role</th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>5000</code></td><td><strong>Expenses</strong></td><td>المصروفات</td><td></td><td></td></tr>
+<tr><td><code>5100</code></td><td><strong>Cost of sales</strong></td><td>تكلفة المبيعات</td><td></td><td></td></tr>
+<tr><td><code>5101</code></td><td>Cost of goods sold</td><td>تكلفة البضاعة المباعة</td><td><code>cost_of_goods_sold</code></td><td></td></tr>
+<tr><td><code>5102</code></td><td>Purchases from group companies</td><td>مشتريات من شركات المجموعة</td><td><code>intercompany_expenses</code></td><td></td></tr>
+<tr><td><code>5110</code></td><td>Production variances</td><td>انحرافات الإنتاج</td><td><code>production_variances</code></td><td></td></tr>
+<tr><td><code>5120</code></td><td>Manufacturing overhead</td><td>تكاليف صناعية غير مباشرة</td><td><code>manufacturing_overhead</code></td><td></td></tr>
+<tr><td><code>5130</code></td><td>Inventory differences</td><td>فروق الجرد</td><td><code>inventory_differences</code></td><td></td></tr>
+<tr><td><code>5200</code></td><td><strong>Operating expenses</strong></td><td>المصروفات التشغيلية</td><td></td><td></td></tr>
+<tr><td><code>5201</code></td><td>Salaries and wages</td><td>رواتب وأجور</td><td><code>salaries_expense</code></td><td></td></tr>
+<tr><td><code>5202</code></td><td>Social insurance, employer share</td><td>حصة الشركة في التأمينات الاجتماعية</td><td><code>social_insurance_expense</code></td><td></td></tr>
+<tr><td><code>5210</code></td><td>Rent</td><td>إيجارات</td><td><code>rent_expense</code></td><td></td></tr>
+<tr><td><code>5220</code></td><td>Utilities</td><td>كهرباء ومياه وغاز</td><td><code>utilities_expense</code></td><td></td></tr>
+<tr><td><code>5230</code></td><td>Freight</td><td>مصاريف نقل</td><td><code>freight_expense</code></td><td></td></tr>
+<tr><td><code>5240</code></td><td>Marketing</td><td>تسويق وإعلان</td><td><code>marketing_expense</code></td><td></td></tr>
+<tr><td><code>5250</code></td><td>General expenses</td><td>مصروفات عمومية</td><td><code>general_expense</code></td><td></td></tr>
+<tr><td><code>5260</code></td><td>Depreciation</td><td>إهلاك</td><td><code>depreciation_expense</code></td><td></td></tr>
+<tr><td><code>5270</code></td><td>Bad debts</td><td>ديون معدومة</td><td><code>bad_debt_expense</code></td><td></td></tr>
+<tr><td><code>5290</code></td><td>Losses on disposal of assets</td><td>خسائر استبعاد أصول</td><td><code>asset_disposal_loss</code></td><td></td></tr>
+<tr><td><code>5291</code></td><td>Impairment of assets</td><td>خسائر اضمحلال أصول</td><td><code>impairment_loss</code></td><td></td></tr>
+<tr><td><code>5300</code></td><td><strong>Finance costs</strong></td><td>المصروفات التمويلية</td><td></td><td></td></tr>
+<tr><td><code>5301</code></td><td>Bank charges</td><td>مصاريف بنكية</td><td><code>bank_charges</code></td><td></td></tr>
+<tr><td><code>5302</code></td><td>Interest</td><td>فوائد</td><td><code>interest_expense</code></td><td></td></tr>
+<tr><td><code>5310</code></td><td>Realized exchange losses</td><td>خسائر فروق عملة محققة</td><td><code>fx_loss_realized</code></td><td></td></tr>
+<tr><td><code>5311</code></td><td>Unrealized exchange losses</td><td>خسائر فروق عملة غير محققة</td><td><code>fx_loss_unrealized</code></td><td></td></tr>
+<tr><td><code>5320</code></td><td>Rounding differences</td><td>فروق تقريب</td><td><code>fx_rounding</code></td><td></td></tr>
+<tr><td><code>5400</code></td><td><strong>Income tax</strong></td><td>ضريبة الدخل</td><td></td><td></td></tr>
+<tr><td><code>5401</code></td><td>Income tax expense</td><td>مصروف ضريبة الدخل</td><td><code>income_tax_expense</code></td><td></td></tr>
+</tbody></table></div>
+<h2 id="the-egyptian-chart">The Egyptian chart<a class="anchor" href="#the-egyptian-chart" aria-label="Link to this section">#</a></h2>
+<p>The same accounts, and these:</p>
+<div class="table"><table><thead><tr><th scope="col">Code</th><th scope="col">Account</th><th scope="col">Arabic</th><th scope="col">Role</th></tr></thead><tbody>
+<tr><td><code>2400</code></td><td>Provisions</td><td>المخصصات</td><td></td></tr>
+<tr><td><code>2401</code></td><td>Provision for claims</td><td>مخصص مطالبات</td><td><code>provisions</code></td></tr>
+<tr><td><code>3110</code></td><td>Legal reserve</td><td>الاحتياطي القانوني</td><td><code>legal_reserve</code></td></tr>
+<tr><td><code>5280</code></td><td>Stamp duty</td><td>ضريبة الدمغة</td><td><code>stamp_duty_expense</code></td></tr>
+</tbody></table></div>
+<h2 id="roles">Roles<a class="anchor" href="#roles" aria-label="Link to this section">#</a></h2>
+<p>The roles are the names in the tables above. The package itself looks for these when you use a feature:</p>
+<div class="table"><table><thead><tr><th scope="col">Feature</th><th scope="col">Roles</th></tr></thead><tbody>
+<tr><td>Invoices and payments</td><td><code>accounts_receivable</code>, <code>accounts_payable</code>, <code>customer_advances</code>, <code>supplier_advances</code>, <code>sales_revenue</code>, <code>sales_returns</code></td></tr>
+<tr><td>Taxes</td><td><code>vat_output</code>, <code>vat_input</code>, <code>withholding_receivable</code>, <code>withholding_payable</code></td></tr>
+<tr><td>Exchange differences</td><td><code>fx_gain_realized</code>, <code>fx_loss_realized</code>, <code>fx_gain_unrealized</code>, <code>fx_loss_unrealized</code>, <code>fx_rounding</code></td></tr>
+<tr><td>Treasury</td><td><code>cash_in_transit</code>, <code>bank_charges</code>, <code>notes_receivable</code>, <code>notes_payable</code>, <code>employee_advances</code></td></tr>
+<tr><td>Deferrals</td><td><code>prepaid_expenses</code>, <code>deferred_revenue</code>, <code>accrued_expenses</code>, <code>accrued_revenue</code></td></tr>
+<tr><td>Assets</td><td><code>fixed_assets</code>, <code>accumulated_depreciation</code>, <code>depreciation_expense</code>, <code>asset_disposals</code>, <code>asset_disposal_gain</code>, <code>asset_disposal_loss</code>, <code>impairment_loss</code>, <code>revaluation_surplus</code></td></tr>
+<tr><td>Loans</td><td><code>loans_payable</code>, <code>loans_receivable</code>, <code>accrued_expenses</code>, <code>accrued_revenue</code>, <code>interest_expense</code>, <code>interest_income</code>, <code>bank_charges</code></td></tr>
+<tr><td>Opening and closing</td><td><code>opening_balances</code>, <code>retained_earnings</code></td></tr>
+<tr><td>Consolidation</td><td><code>investments_in_subsidiaries</code>, <code>goodwill</code>, <code>non_controlling_interests</code>, <code>translation_reserve</code>, and the four <code>intercompany_</code> roles</td></tr>
+</tbody></table></div>
+<p>Change what a role means with <a href="accounts.html#roles"><code>roles()-&gt;assign()</code></a>.</p>
+<h2 id="events-of-the-ready-made-rules">Events of the ready-made rules<a class="anchor" href="#events-of-the-ready-made-rules" aria-label="Link to this section">#</a></h2>
+<p>They are listed with their accounts and amounts under <a href="posting-rules.html#ready-made-rules">Posting rules</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="configuration.html"><small>Previous</small>Configuration</a><a href="errors.html"><small>Next</small>Errors</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipes | Laravel Accounting Engine</title>
+<meta name="description" content="Complete links for common kinds of applications. Take the one closest to yours and change the names.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html" aria-current=page>Recipes</a>
+<ul>
+<li><a href="#a-shop-with-a-till">A shop with a till</a></li>
+<li><a href="#purchases-and-stock">Purchases and stock</a></li>
+<li><a href="#a-factory">A factory</a></li>
+<li><a href="#payroll">Payroll</a></li>
+<li><a href="#subscriptions">Subscriptions</a></li>
+<li><a href="#online-payments">Online payments</a></li>
+</ul>
+</li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Recipes</h1>
+<p class="lead">Complete links for common kinds of applications. Take the one closest to yours and change the names.</p>
+<h2 id="a-shop-with-a-till">A shop with a till<a class="anchor" href="#a-shop-with-a-till" aria-label="Link to this section">#</a></h2>
+<p>Each sale is paid at once, and goods leave the shelf. One document posts both: the money and the cost.</p>
+<figure class="code"><figcaption>app/Models/Sale.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Models;
+
+<span class="t-k">use</span> Illuminate\Database\Eloquent\Model;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\Postable;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\HasAccountingEntries;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\PostingData;
+
+<span class="t-k">class</span> Sale <span class="t-k">extends</span> Model <span class="t-k">implements</span> Postable
+{
+    <span class="t-k">use</span> HasAccountingEntries;
+
+    <span class="t-k">protected</span> <span class="t-v">$guarded</span> = [];
+
+    <span class="t-k">protected</span> <span class="t-k">function</span> casts(): <span class="t-k">array</span>
+    {
+        <span class="t-k">return</span> [<span class="t-s">'sold_on'</span> =&gt; <span class="t-s">'date'</span>, <span class="t-s">'net'</span> =&gt; <span class="t-s">'decimal:2'</span>, <span class="t-s">'tax'</span> =&gt; <span class="t-s">'decimal:2'</span>, <span class="t-s">'total'</span> =&gt; <span class="t-s">'decimal:2'</span>, <span class="t-s">'cost'</span> =&gt; <span class="t-s">'decimal:2'</span>];
+    }
+
+    <span class="t-k">public</span> <span class="t-k">function</span> toPosting(<span class="t-k">string</span> <span class="t-v">$event</span>): PostingData
+    {
+        <span class="t-k">return</span> PostingData::make()
+            -&gt;on(<span class="t-v">$this</span>-&gt;sold_on)
+            -&gt;currency(<span class="t-s">'EGP'</span>)
+            -&gt;reference(<span class="t-v">$this</span>-&gt;number)
+            -&gt;amount(<span class="t-s">'cash'</span>, <span class="t-v">$this</span>-&gt;paid_with === <span class="t-s">'cash'</span> ? <span class="t-v">$this</span>-&gt;total : 0)
+            -&gt;amount(<span class="t-s">'card'</span>, <span class="t-v">$this</span>-&gt;paid_with === <span class="t-s">'card'</span> ? <span class="t-v">$this</span>-&gt;total : 0)
+            -&gt;amount(<span class="t-s">'net'</span>, <span class="t-v">$this</span>-&gt;net)
+            -&gt;amount(<span class="t-s">'tax'</span>, <span class="t-v">$this</span>-&gt;tax)
+            -&gt;amount(<span class="t-s">'cost'</span>, <span class="t-v">$this</span>-&gt;cost);
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption>config/accounting.php</figcaption><pre><code class="php"><span class="t-s">'rules'</span> =&gt; [
+    <span class="t-s">'sale.completed'</span> =&gt; [
+        <span class="t-s">'debit'</span> =&gt; [<span class="t-s">'main_cash'</span> =&gt; <span class="t-s">'cash'</span>, <span class="t-s">'main_bank'</span> =&gt; <span class="t-s">'card'</span>, <span class="t-s">'cost_of_goods_sold'</span> =&gt; <span class="t-s">'cost'</span>],
+        <span class="t-s">'credit'</span> =&gt; [<span class="t-s">'sales_revenue'</span> =&gt; <span class="t-s">'net'</span>, <span class="t-s">'vat_output'</span> =&gt; <span class="t-s">'tax'</span>, <span class="t-s">'inventory'</span> =&gt; <span class="t-s">'cost'</span>],
+    ],
+],</code></pre></figure>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;record(<span class="t-v">$sale</span>, <span class="t-s">'sale.completed'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>A cash sale</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td>114.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">5101</span>Cost of goods sold</th><td>60.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>100.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>14.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1301</span>Merchandise</th><td></td><td>60.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>With thousands of sales a day, record one document per shift with its totals instead of one per receipt. The books stay small, and the receipts are still in your own table.</p>
+<p>When the card company pays a few days later, use a role of your own for the money in between. Give an account the role <code>card_clearing</code> with <code>$books-&gt;roles()-&gt;assign('card_clearing', '1191')</code>, use it in the rule, and move it to the bank when the bank statement shows it.</p>
+<h2 id="purchases-and-stock">Purchases and stock<a class="anchor" href="#purchases-and-stock" aria-label="Link to this section">#</a></h2>
+<p>Goods usually arrive before their bill. The receipt adds them to stock, and the bill then says who is owed:</p>
+<figure class="code"><figcaption>app/Models/GoodsReceipt.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Models;
+
+<span class="t-k">use</span> Illuminate\Database\Eloquent\Model;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\Postable;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\HasAccountingEntries;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\PostingData;
+
+<span class="t-k">class</span> GoodsReceipt <span class="t-k">extends</span> Model <span class="t-k">implements</span> Postable
+{
+    <span class="t-k">use</span> HasAccountingEntries;
+
+    <span class="t-k">protected</span> <span class="t-v">$guarded</span> = [];
+
+    <span class="t-k">public</span> <span class="t-k">function</span> toPosting(<span class="t-k">string</span> <span class="t-v">$event</span>): PostingData
+    {
+        <span class="t-k">return</span> PostingData::make()
+            -&gt;on(<span class="t-v">$this</span>-&gt;received_on)
+            -&gt;currency(<span class="t-s">'EGP'</span>)
+            -&gt;reference(<span class="t-v">$this</span>-&gt;number)
+            -&gt;amount(<span class="t-s">'cost'</span>, <span class="t-v">$this</span>-&gt;cost);
+    }
+}</code></pre></figure>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rules()-&gt;apply(<span class="t-s">'inventory'</span>);
+
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$receipt</span>, <span class="t-s">'inventory.received'</span>);
+
+<span class="t-v">$bill</span> = <span class="t-v">$books</span>-&gt;documents()
+    -&gt;bill(<span class="t-v">$supplier</span>)
+    -&gt;on(<span class="t-s">'2027-01-08'</span>)
+    -&gt;reference(<span class="t-s">'M-1204'</span>)
+    -&gt;line(<span class="t-s">'Cloth'</span>, <span class="t-s">'6'</span>, quantity: <span class="t-s">'100'</span>, account: <span class="t-s">'goods_received'</span>, taxes: [<span class="t-s">'VAT'</span>])
+    -&gt;issue();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The goods arrive</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1301</span>Merchandise</th><td>600.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2160</span>Goods received, not invoiced</th><td></td><td>600.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>Their bill arrives</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">2160</span>Goods received, not invoiced</th><td>600.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">1410</span>Input VAT</th><td>84.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2101</span>Accounts payable</th><td></td><td>684.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>2160</code> is zero again. What stays there at the end of the month is what suppliers have not billed yet, or billed at another price.</p>
+<p>Record <code>inventory.delivered</code> with the cost when goods leave, <code>inventory.counted</code> after a stock count and <code>inventory.written_off</code> for losses. How you work the cost out, by average or first in first out, is up to your application.</p>
+<h2 id="a-factory">A factory<a class="anchor" href="#a-factory" aria-label="Link to this section">#</a></h2>
+<p>A production order collects materials, wages and overhead on <code>work_in_progress</code>, and gives finished goods back. One model can carry all its events:</p>
+<figure class="code"><figcaption>app/Models/ProductionOrder.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Models;
+
+<span class="t-k">use</span> Illuminate\Database\Eloquent\Model;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\Postable;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\HasAccountingEntries;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\PostingData;
+
+<span class="t-k">class</span> ProductionOrder <span class="t-k">extends</span> Model <span class="t-k">implements</span> Postable
+{
+    <span class="t-k">use</span> HasAccountingEntries;
+
+    <span class="t-k">protected</span> <span class="t-v">$guarded</span> = [];
+
+    <span class="t-k">protected</span> <span class="t-k">function</span> casts(): <span class="t-k">array</span>
+    {
+        <span class="t-k">return</span> [<span class="t-s">'postings'</span> =&gt; <span class="t-s">'array'</span>];
+    }
+
+    <span class="t-k">public</span> <span class="t-k">function</span> toPosting(<span class="t-k">string</span> <span class="t-v">$event</span>): PostingData
+    {
+        <span class="t-v">$posting</span> = <span class="t-v">$this</span>-&gt;postings[<span class="t-v">$event</span>];
+
+        <span class="t-v">$data</span> = PostingData::make()
+            -&gt;on(<span class="t-v">$posting</span>[<span class="t-s">'on'</span>])
+            -&gt;currency(<span class="t-s">'EGP'</span>)
+            -&gt;reference(<span class="t-v">$this</span>-&gt;number);
+
+        <span class="t-k">if</span> (<span class="t-v">$this</span>-&gt;cost_center !== <span class="t-k">null</span>) {
+            <span class="t-v">$data</span>-&gt;dimension(<span class="t-s">'cost_center'</span>, <span class="t-v">$this</span>-&gt;cost_center);
+        }
+
+        <span class="t-k">foreach</span> (<span class="t-v">$posting</span>[<span class="t-s">'amounts'</span>] <span class="t-k">as</span> <span class="t-v">$name</span> =&gt; <span class="t-v">$amount</span>) {
+            <span class="t-v">$data</span>-&gt;amount(<span class="t-v">$name</span>, <span class="t-v">$amount</span>);
+        }
+
+        <span class="t-k">return</span> <span class="t-v">$data</span>;
+    }
+}</code></pre></figure>
+<p>The JSON column keeps this example short. In your application the amounts come from your own tables of issues, hours and output. A second issue for the same order is a document of its own, because one document has one entry per event.</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rules()-&gt;apply(<span class="t-s">'factory'</span>);
+
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$order</span>, <span class="t-s">'factory.materials_issued'</span>);
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$order</span>, <span class="t-s">'factory.costs_absorbed'</span>);
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$order</span>, <span class="t-s">'factory.completed'</span>);
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$order</span>, <span class="t-s">'factory.delivered'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Materials go to the order</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1320</span>Work in progress</th><td>60,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">1320</span>Work in progress</th><td>3,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1310</span>Raw materials</th><td></td><td>60,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1340</span>Packaging and supplies</th><td></td><td>3,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>The order takes its part of wages and overhead</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1320</span>Work in progress</th><td>28,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">1320</span>Work in progress</th><td>4,500.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">5120</span>Manufacturing overhead</th><td></td><td>28,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">5120</span>Manufacturing overhead</th><td></td><td>4,500.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>1,000 shirts are ready</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1330</span>Finished goods</th><td>92,500.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1320</span>Work in progress</th><td></td><td>92,500.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>800 of them are delivered</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5101</span>Cost of goods sold</th><td>74,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1330</span>Finished goods</th><td></td><td>74,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>Wages of the workshop, its power and the depreciation of its machines are posted when they happen, to the same accounts that the order takes them from. What stays there at the end of the month is cost that no order absorbed. For a machine, use <code>-&gt;accounts(expense: 'manufacturing_overhead')</code>, see <a href="assets.html">Assets</a>.</p>
+<h2 id="payroll">Payroll<a class="anchor" href="#payroll" aria-label="Link to this section">#</a></h2>
+<p>Your application calculates the salaries. Record the totals of the month, and later the payment:</p>
+<figure class="code"><figcaption>app/Models/Payroll.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Models;
+
+<span class="t-k">use</span> Illuminate\Database\Eloquent\Model;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Contracts\Postable;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\HasAccountingEntries;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Linking\PostingData;
+
+<span class="t-k">class</span> Payroll <span class="t-k">extends</span> Model <span class="t-k">implements</span> Postable
+{
+    <span class="t-k">use</span> HasAccountingEntries;
+
+    <span class="t-k">protected</span> <span class="t-v">$guarded</span> = [];
+
+    <span class="t-k">protected</span> <span class="t-k">function</span> casts(): <span class="t-k">array</span>
+    {
+        <span class="t-k">return</span> [<span class="t-s">'ends_on'</span> =&gt; <span class="t-s">'date'</span>, <span class="t-s">'totals'</span> =&gt; <span class="t-s">'array'</span>];
+    }
+
+    <span class="t-k">public</span> <span class="t-k">function</span> toPosting(<span class="t-k">string</span> <span class="t-v">$event</span>): PostingData
+    {
+        <span class="t-v">$data</span> = PostingData::make()
+            -&gt;on(<span class="t-v">$this</span>-&gt;ends_on)
+            -&gt;currency(<span class="t-s">'EGP'</span>)
+            -&gt;reference(<span class="t-v">$this</span>-&gt;month);
+
+        <span class="t-k">foreach</span> (<span class="t-v">$this</span>-&gt;totals <span class="t-k">as</span> <span class="t-v">$name</span> =&gt; <span class="t-v">$amount</span>) {
+            <span class="t-v">$data</span>-&gt;amount(<span class="t-v">$name</span>, <span class="t-v">$amount</span>);
+        }
+
+        <span class="t-k">return</span> <span class="t-v">$data</span>;
+    }
+}</code></pre></figure>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rules()-&gt;apply(<span class="t-s">'payroll'</span>);
+
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$payroll</span>, <span class="t-s">'payroll.accrued'</span>);
+<span class="t-v">$books</span>-&gt;record(<span class="t-v">$payroll</span>, <span class="t-s">'payroll.paid'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The salaries of January</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5201</span>Salaries and wages</th><td>20,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">5120</span>Manufacturing overhead</th><td>30,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">5202</span>Social insurance, employer share</th><td>6,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2140</span>Salaries payable</th><td></td><td>38,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2220</span>Payroll tax payable</th><td></td><td>5,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2230</span>Social insurance payable</th><td></td><td>7,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2230</span>Social insurance payable</th><td></td><td>6,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>They are paid</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">2140</span>Salaries payable</th><td>38,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>38,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>payroll.remitted</code> posts what goes to the tax office and the insurance. An advance that was given as a <a href="treasury.html#money-that-employees-hold">custody</a> is settled from the salary there.</p>
+<h2 id="subscriptions">Subscriptions<a class="anchor" href="#subscriptions" aria-label="Link to this section">#</a></h2>
+<p>A customer pays for a year, and you earn it month by month. Invoice to <code>deferred_revenue</code>, then let a deferral move one month at a time:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Closing\DeferralKind;
+
+<span class="t-v">$invoice</span> = <span class="t-v">$books</span>-&gt;documents()
+    -&gt;invoice(<span class="t-v">$customer</span>)
+    -&gt;on(<span class="t-s">'2027-01-01'</span>)
+    -&gt;line(<span class="t-s">'Pro plan 2027'</span>, <span class="t-s">'12000'</span>, account: <span class="t-s">'deferred_revenue'</span>)
+    -&gt;issue();
+
+<span class="t-v">$books</span>-&gt;deferrals()-&gt;create(
+    <span class="t-s">"Subscription {$invoice-&gt;number}"</span>,
+    DeferralKind::DeferredRevenue,
+    <span class="t-s">'service_revenue'</span>,
+    Money::of(<span class="t-s">'12000'</span>, <span class="t-s">'EGP'</span>),
+    from: <span class="t-s">'2027-01-01'</span>,
+    to: <span class="t-s">'2027-12-31'</span>,
+);
+
+<span class="t-v">$books</span>-&gt;deferrals()-&gt;run(until: <span class="t-s">'2027-01-31'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The invoice</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>12,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2150</span>Deferred revenue</th><td></td><td>12,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>January is earned</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">2150</span>Deferred revenue</th><td>1,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4102</span>Services</th><td></td><td>1,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>The scheduled command does <code>run()</code> for you. When a customer leaves early, <code>finish()</code> or <code>stop()</code> the deferral and issue a credit note. See <a href="recurring.html#deferrals">Deferrals</a>.</p>
+<h2 id="online-payments">Online payments<a class="anchor" href="#online-payments" aria-label="Link to this section">#</a></h2>
+<p>A payment service pays out later and keeps a fee. Receive the payment when the webhook arrives, with the fee as a deduction:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$invoice</span> = <span class="t-v">$books</span>-&gt;documents()-&gt;invoice(<span class="t-v">$customer</span>)-&gt;on(<span class="t-s">'2027-01-15'</span>)-&gt;line(<span class="t-s">'Order 1001'</span>, <span class="t-s">'500'</span>)-&gt;issue();
+
+<span class="t-v">$books</span>-&gt;payments()
+    -&gt;receive(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'485'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;deduct(<span class="t-s">'bank_charges'</span>, Money::of(<span class="t-s">'15'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-01-15'</span>)
+    -&gt;through(<span class="t-s">'main_bank'</span>)
+    -&gt;against(<span class="t-v">$invoice</span>)
+    -&gt;reference(<span class="t-s">'ch_3Nq'</span>)
+    -&gt;idempotencyKey(<span class="t-s">'payment-service-ch_3Nq'</span>)
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The invoice</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>500.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>500.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>The payment</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>485.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">5301</span>Bank charges</th><td>15.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>500.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>Webhooks arrive more than once. The <code>idempotencyKey()</code> makes sure that the payment is entered once.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="companies.html"><small>Previous</small>Several companies</a><a href="testing.html"><small>Next</small>Test your integration</a></nav>
+</main>
+</body>
+</html>

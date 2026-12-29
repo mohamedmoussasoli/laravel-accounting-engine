@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiscal years and closing | Laravel Accounting Engine</title>
+<meta name="description" content="An entry needs an open month. Closing months keeps reported figures from changing, and closing the year moves the profit to equity.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html" aria-current=page>Fiscal years and closing</a>
+<ul>
+<li><a href="#create-a-year">Create a year</a></li>
+<li><a href="#open-and-close-months">Open and close months</a></li>
+<li><a href="#what-to-do-every-month">What to do every month</a></li>
+<li><a href="#adjusting-entries">Adjusting entries</a></li>
+<li><a href="#close-the-year">Close the year</a></li>
+</ul>
+</li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Fiscal years and closing</h1>
+<p class="lead">An entry needs an open month. Closing months keeps reported figures from changing, and closing the year moves the profit to equity.</p>
+<h2 id="create-a-year">Create a year<a class="anchor" href="#create-a-year" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$year</span> = <span class="t-v">$books</span>-&gt;periods()-&gt;createYear(<span class="t-s">'2028-01-01'</span>);
+<span class="t-v">$year</span>-&gt;periods()-&gt;count(); <span class="t-c">// 13</span></code></pre></figure>
+<p>Twelve months, and one adjusting period for the last day. A fiscal year can start in any month, on any day from the 1st to the 28th. For other shapes: <code>createYear('2029-01-01', months: 6)</code>, or <code>frequency: PeriodFrequency::Quarterly</code>. Both enums on this page are in <code>Ledger\Enums</code>.</p>
+<p>Years cannot overlap. Create the next one in December, before the first entry of January is refused with <code>PeriodNotFound</code>. With <code>status: PeriodStatus::Future</code>, its months stay shut until you open them.</p>
+<h2 id="open-and-close-months">Open and close months<a class="anchor" href="#open-and-close-months" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$january</span> = <span class="t-v">$books</span>-&gt;periods()-&gt;on(<span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$books</span>-&gt;periods()-&gt;softClose(<span class="t-v">$january</span>);
+<span class="t-v">$books</span>-&gt;periods()-&gt;close(<span class="t-v">$january</span>);
+<span class="t-v">$books</span>-&gt;periods()-&gt;reopen(<span class="t-v">$january</span>, <span class="t-s">'The bill of the power company came late'</span>);
+
+<span class="t-v">$january</span>-&gt;refresh()-&gt;status-&gt;value; <span class="t-c">// "open"</span></code></pre></figure>
+<div class="table"><table><thead><tr><th scope="col">Status</th><th scope="col">Who can post</th></tr></thead><tbody>
+<tr><td>Future</td><td>Nobody. <code>open()</code> it first</td></tr>
+<tr><td>Open</td><td>Everybody</td></tr>
+<tr><td>Soft closed</td><td>Only entries with <code>allowSoftClosed()</code>, such as the accountant's last corrections</td></tr>
+<tr><td>Closed</td><td>Nobody. <code>reopen()</code> needs a reason, which stays in the <a href="operations.html#who-did-what">audit trail</a></td></tr>
+</tbody></table></div>
+<p>A month with drafts or entries waiting for approval cannot be closed. The package does not know who may close or reopen: check that in your application.</p>
+<p>When a document of a closed month is cancelled, its reversal goes to today, so the reported month stays as it was.</p>
+<h2 id="what-to-do-every-month">What to do every month<a class="anchor" href="#what-to-do-every-month" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Post what is due: <code>accounting:recurring</code> does <a href="recurring.html">recurring entries, deferrals, depreciation and loan interest</a> by itself.</li>
+<li><a href="bank-reconciliation.html">Reconcile the banks</a>.</li>
+<li><a href="recurring.html#shared-costs">Share costs</a> between cost centers.</li>
+<li><a href="currencies.html#revaluation-at-the-end-of-a-month">Revalue foreign balances</a>.</li>
+<li>Look at the <a href="reports.html">trial balance</a> and at accounts that should be zero, such as <code>goods_received</code>.</li>
+<li>Close the month.</li>
+</ol>
+<h2 id="adjusting-entries">Adjusting entries<a class="anchor" href="#adjusting-entries" aria-label="Link to this section">#</a></h2>
+<p>The auditor's corrections of a whole year go to its adjusting period, which has the date of the last day. Reports show them, or leave them out:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-12-31'</span>)
+    -&gt;memo(<span class="t-s">'Audit correction'</span>)
+    -&gt;debit(<span class="t-s">'general_expense'</span>, Money::of(<span class="t-s">'300'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'accrued_expenses'</span>, Money::of(<span class="t-s">'300'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;adjusting()
+    -&gt;post();
+
+<span class="t-v">$books</span>-&gt;balance(<span class="t-s">'5250'</span>, <span class="t-s">'2027-12-31'</span>)-&gt;base-&gt;amount(); <span class="t-c">// "300.00"</span>
+<span class="t-v">$books</span>-&gt;balance(<span class="t-s">'5250'</span>, <span class="t-s">'2027-12-31'</span>, includeAdjusting: <span class="t-k">false</span>)-&gt;base-&gt;amount(); <span class="t-c">// "0.00"</span></code></pre></figure>
+<h2 id="close-the-year">Close the year<a class="anchor" href="#close-the-year" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$year</span> = <span class="t-v">$books</span>-&gt;periods()-&gt;on(<span class="t-s">'2027-12-31'</span>)-&gt;fiscalYear;
+
+<span class="t-v">$books</span>-&gt;yearEnd()-&gt;close(<span class="t-v">$year</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The closing entry</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">4101</span>Sales</th><td>5,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">5250</span>General expenses</th><td></td><td>300.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">3201</span>Retained earnings</th><td></td><td>4,700.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>This closes every month that is still open and moves the profit to <code>retained_earnings</code>. Revenue and expenses start the next year at zero, while assets, liabilities and equity simply go on. The income statement of the closed year still shows its figures.</p>
+<p>Until you do this, the profit of last year is shown separately in the equity of the balance sheet, so the new year can start long before the old one is closed.</p>
+<p>Close years in order. To correct something, reopen the last one:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;yearEnd()-&gt;reopen(<span class="t-v">$year</span>-&gt;refresh(), <span class="t-s">'The auditor found a missing bill'</span>);</code></pre></figure>
+<p>It takes the closing entry back and opens the adjusting period. The months stay closed until you reopen the one you need. Two events, <code>FiscalYearClosed</code> and <code>FiscalYearReopened</code>, tell your application.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="currencies.html"><small>Previous</small>Currencies</a><a href="invoices.html"><small>Next</small>Invoices, bills, taxes</a></nav>
+</main>
+</body>
+</html>

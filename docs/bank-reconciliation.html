@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank reconciliation | Laravel Accounting Engine</title>
+<meta name="description" content="Compare the statement of the bank with the books, line by line, until every difference has an explanation.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html" aria-current=page>Bank reconciliation</a>
+<ul>
+<li><a href="#import-a-statement">Import a statement</a></li>
+<li><a href="#match-it">Match it</a></li>
+<li><a href="#post-what-only-the-bank-knew">Post what only the bank knew</a></li>
+<li><a href="#see-what-is-left">See what is left</a></li>
+<li><a href="#complete-it">Complete it</a></li>
+</ul>
+</li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Bank reconciliation</h1>
+<p class="lead">Compare the statement of the bank with the books, line by line, until every difference has an explanation.</p>
+<p>The account must be <a href="treasury.html#cash-boxes-and-bank-accounts">opened as a bank account</a> first.</p>
+<h2 id="import-a-statement">Import a statement<a class="anchor" href="#import-a-statement" aria-label="Link to this section">#</a></h2>
+<p>Every bank names its columns differently, so say which is which:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Finance\Banking\StatementCsv;
+
+<span class="t-v">$reader</span> = <span class="t-k">new</span> StatementCsv([
+    <span class="t-s">'date'</span> =&gt; <span class="t-s">'Date'</span>,
+    <span class="t-s">'in'</span> =&gt; <span class="t-s">'Deposit'</span>,
+    <span class="t-s">'out'</span> =&gt; <span class="t-s">'Withdrawal'</span>,
+    <span class="t-s">'description'</span> =&gt; <span class="t-s">'Details'</span>,
+    <span class="t-s">'reference'</span> =&gt; <span class="t-s">'Reference'</span>,
+], dateFormat: <span class="t-s">'d/m/Y'</span>);
+
+<span class="t-v">$bank</span> = <span class="t-v">$books</span>-&gt;bankReconciliation();
+
+<span class="t-v">$statement</span> = <span class="t-v">$bank</span>-&gt;import(
+    <span class="t-s">'main_bank'</span>,
+    from: <span class="t-s">'2027-01-01'</span>,
+    to: <span class="t-s">'2027-01-31'</span>,
+    opening: Money::of(<span class="t-s">'10000'</span>, <span class="t-s">'EGP'</span>),
+    closing: Money::of(<span class="t-s">'12985'</span>, <span class="t-s">'EGP'</span>),
+    rows: <span class="t-v">$reader</span>-&gt;read(<span class="t-v">$csv</span>, <span class="t-s">'EGP'</span>),
+);</code></pre></figure>
+<p>Use <code>amount</code> instead of <code>in</code> and <code>out</code> when the bank has one column with a sign. For another format, such as an API, make the rows yourself with <code>new StatementRow($date, $money, $description, $reference)</code>, where money going out is below zero.</p>
+<p>A statement whose lines do not lead from its opening to its closing balance is refused with <code>InvalidStatement</code>. So is one that does not continue the statement before it.</p>
+<h3 id="the-first-statement">The first statement<a class="anchor" href="#the-first-statement" aria-label="Link to this section">#</a></h3>
+<p>The opening balance of the first statement covers everything from before it, and the <a href="existing-data.html#balances">opening balances</a> of its first day. If the books had the same balance, it is matched by itself. If not, something was still on its way. Name those entries:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$bank</span>-&gt;matchOpening(<span class="t-v">$statement</span>, except: [<span class="t-v">$lateEntry</span>]);</code></pre></figure>
+<h2 id="match-it">Match it<a class="anchor" href="#match-it" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$matched</span> = <span class="t-v">$bank</span>-&gt;autoMatch(<span class="t-v">$statement</span>);
+
+count(<span class="t-v">$matched</span>); <span class="t-c">// 1</span></code></pre></figure>
+<p>It matches what leaves no doubt: the same amount and reference, or the same amount within five days when there is only one candidate. The number of days is <a href="configuration.html#finance"><code>finance.reconciliation.days</code></a>. The rest is for a person:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$bank</span>-&gt;match(<span class="t-v">$statement</span>, <span class="t-v">$lines</span>, <span class="t-v">$entries</span>);   <span class="t-c">// any number on both sides, with the same total</span>
+<span class="t-v">$bank</span>-&gt;unmatch(<span class="t-v">$reconciliation</span>);</code></pre></figure>
+<h2 id="post-what-only-the-bank-knew">Post what only the bank knew<a class="anchor" href="#post-what-only-the-bank-knew" aria-label="Link to this section">#</a></h2>
+<p>Bank charges and interest are not in the books yet. Post them from the line, and they are matched at once:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$fee</span> = <span class="t-v">$statement</span>-&gt;lines()-&gt;where(<span class="t-s">'description'</span>, <span class="t-s">'Monthly fee'</span>)-&gt;first();
+
+<span class="t-v">$bank</span>-&gt;record(<span class="t-v">$fee</span>, <span class="t-s">'bank_charges'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5301</span>Bank charges</th><td>15.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>15.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>For money from a customer that nobody entered, enter a <a href="payments.html">payment</a> instead, so that it settles the invoice, and match that.</p>
+<h2 id="see-what-is-left">See what is left<a class="anchor" href="#see-what-is-left" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$report</span> = <span class="t-v">$bank</span>-&gt;report(<span class="t-v">$statement</span>);
+
+<span class="t-v">$report</span>-&gt;bank-&gt;amount(); <span class="t-c">// "12985.00"</span>
+<span class="t-v">$report</span>-&gt;books-&gt;amount(); <span class="t-c">// "10985.00"</span>
+<span class="t-v">$report</span>-&gt;isReconciled(); <span class="t-c">// true</span>
+
+count(<span class="t-v">$report</span>-&gt;outstanding); <span class="t-c">// 1</span></code></pre></figure>
+<p>Here the rent left the books on the 30th, but the bank had not paid it yet. That is a difference with an explanation.</p>
+<div class="table"><table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>outstanding</code></td><td>In the books, not yet at the bank</td></tr>
+<tr><td><code>early</code></td><td>At the bank, in the books only later</td></tr>
+<tr><td><code>unrecorded</code></td><td>At the bank, not matched with anything</td></tr>
+<tr><td><code>difference</code></td><td>What nothing explains. It must be zero</td></tr>
+</tbody></table></div>
+<h2 id="complete-it">Complete it<a class="anchor" href="#complete-it" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$bank</span>-&gt;complete(<span class="t-v">$statement</span>);</code></pre></figure>
+<p>A statement can be completed when nothing on it is left to match and the difference is zero. After that it is locked. <code>reopen($statement)</code> unlocks the newest one, and <code>discard($statement)</code> removes a wrong file.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="treasury.html"><small>Previous</small>Cash, banks, cheques</a><a href="assets.html"><small>Next</small>Fixed assets</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect an existing codebase | Laravel Accounting Engine</title>
+<meta name="description" content="What to prepare, where the calls go, and how to go live without losing a day of work. Your tables, models and screens stay as they are.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html" aria-current=page>Connect an existing codebase</a>
+<ul>
+<li><a href="#what-changes-in-your-code">What changes in your code</a></li>
+<li><a href="#choose-who-keeps-the-documents">Choose who keeps the documents</a></li>
+<li><a href="#take-stock-of-what-moves-money">Take stock of what moves money</a></li>
+<li><a href="#work-in-this-order">Work in this order</a></li>
+<li><a href="#where-to-put-the-call">Where to put the call</a></li>
+<li><a href="#tell-people-when-it-is-refused">Tell people when it is refused</a></li>
+<li><a href="#keep-transactions-short">Keep transactions short</a></li>
+<li><a href="#go-live">Go live</a></li>
+</ul>
+</li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Connect an existing codebase</h1>
+<p class="lead">What to prepare, where the calls go, and how to go live without losing a day of work. Your tables, models and screens stay as they are.</p>
+<h2 id="what-changes-in-your-code">What changes in your code<a class="anchor" href="#what-changes-in-your-code" aria-label="Link to this section">#</a></h2>
+<p>For each kind of document that moves money, there are three small additions:</p>
+<ol>
+<li>The model implements one interface and says what it is worth. See <a href="your-documents.html">Record your own documents</a>.</li>
+<li>The config says which accounts those amounts go to. See <a href="posting-rules.html">Posting rules</a>.</li>
+<li>The place that issues, edits or cancels the document gets one extra line.</li>
+</ol>
+<p>That line looks like this, in an action you probably already have:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><figcaption>app/Actions/IssueInvoice.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Actions;
+
+<span class="t-k">use</span> App\Models\Invoice;
+<span class="t-k">use</span> Illuminate\Support\Facades\DB;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Facades\Accounting;
+
+<span class="t-k">class</span> IssueInvoice
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> __invoke(Invoice <span class="t-v">$invoice</span>): <span class="t-k">void</span>
+    {
+        DB::transaction(<span class="t-k">function</span> () <span class="t-k">use</span> (<span class="t-v">$invoice</span>): <span class="t-k">void</span> {
+            <span class="t-v">$invoice</span>-&gt;update([<span class="t-s">'status'</span> =&gt; <span class="t-s">'issued'</span>]);
+
+            Accounting::current()-&gt;record(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.issued'</span>);
+        });
+    }
+}</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>For an invoice of 100 plus 14 tax</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>114.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>100.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>14.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>Nothing is copied from your tables. The entry points back at your invoice, and <code>$invoice-&gt;accountingEntries</code> finds it from the other side.</p>
+<h2 id="choose-who-keeps-the-documents">Choose who keeps the documents<a class="anchor" href="#choose-who-keeps-the-documents" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col"></th><th scope="col">Your application keeps them</th><th scope="col">The package keeps them</th></tr></thead><tbody>
+<tr><td>Use it when</td><td>You already have invoices, orders or payrolls with their own tables and screens</td><td>You have none yet, or want to replace yours</td></tr>
+<tr><td>You write</td><td><code>toPosting()</code> and a rule</td><td>Calls such as <code>invoice($customer)-&gt;line(...)-&gt;issue()</code></td></tr>
+<tr><td>Numbers, taxes, discounts, credit limits</td><td>Stay yours</td><td>Done for you</td></tr>
+<tr><td><a href="reports.html#tax-return">Tax return report</a></td><td>Use the balances of the tax accounts</td><td>Ready</td></tr>
+<tr><td>Read</td><td><a href="your-documents.html">Record your own documents</a></td><td><a href="invoices.html">Invoices, bills and taxes</a></td></tr>
+</tbody></table></div>
+<p>One application can use both, for example its own sales invoices and the package's purchase bills. Never use both for the same document, or it is counted twice.</p>
+<p><a href="payments.html">Payments</a>, <a href="treasury.html">cash boxes, cheques and custody</a>, <a href="assets.html">assets</a> and <a href="loans.html">loans</a> are different. Let the package keep those even when your invoices are your own, because they need to know what is still open.</p>
+<h2 id="take-stock-of-what-moves-money">Take stock of what moves money<a class="anchor" href="#take-stock-of-what-moves-money" aria-label="Link to this section">#</a></h2>
+<p>Before writing code, list everything in your application that changes what the company owns, owes, earns or spends. Search for the places where a status changes to issued, paid, received, delivered, returned or cancelled. Then fill in a table like this one with your accountant. It becomes your posting rules almost word for word.</p>
+<div class="table"><table><thead><tr><th scope="col">What happens</th><th scope="col">Event</th><th scope="col">Debit</th><th scope="col">Credit</th><th scope="col">How</th></tr></thead><tbody>
+<tr><td>A sales invoice is issued</td><td><code>invoice.issued</code></td><td><code>accounts_receivable</code></td><td><code>sales_revenue</code>, <code>vat_output</code></td><td>Your document</td></tr>
+<tr><td>A cash sale at the till</td><td><code>sale.completed</code></td><td><code>main_cash</code></td><td><code>sales_revenue</code>, <code>vat_output</code></td><td>Your document</td></tr>
+<tr><td>A customer pays</td><td></td><td><code>main_bank</code></td><td><code>accounts_receivable</code></td><td><a href="payments.html">Payment</a></td></tr>
+<tr><td>A customer returns goods</td><td><code>credit_note.issued</code></td><td><code>sales_returns</code>, <code>vat_output</code></td><td><code>accounts_receivable</code></td><td>Your document</td></tr>
+<tr><td>Goods arrive</td><td><code>inventory.received</code></td><td><code>inventory</code></td><td><code>goods_received</code></td><td><a href="posting-rules.html#ready-made-rules">Ready-made rule</a></td></tr>
+<tr><td>The supplier's bill arrives</td><td></td><td><code>goods_received</code>, <code>vat_input</code></td><td><code>accounts_payable</code></td><td><a href="invoices.html#bills">Bill</a></td></tr>
+<tr><td>Goods are delivered</td><td><code>inventory.delivered</code></td><td><code>cost_of_goods_sold</code></td><td><code>inventory</code></td><td>Ready-made rule</td></tr>
+<tr><td>Salaries of the month</td><td><code>payroll.accrued</code></td><td><code>salaries_expense</code></td><td><code>salaries_payable</code> and others</td><td>Ready-made rule</td></tr>
+<tr><td>Rent</td><td></td><td><code>rent_expense</code></td><td><code>main_bank</code></td><td><a href="recurring.html">Recurring entry</a></td></tr>
+<tr><td>A machine wears out</td><td></td><td><code>depreciation_expense</code></td><td><code>accumulated_depreciation</code></td><td><a href="assets.html">Asset</a></td></tr>
+</tbody></table></div>
+<p>Give an event a stable name such as <code>invoice.issued</code>. It is stored with every entry, and <code>rerecord()</code> and <code>unrecord()</code> look for it.</p>
+<h2 id="work-in-this-order">Work in this order<a class="anchor" href="#work-in-this-order" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><strong>Install</strong> in a branch and choose the chart with your accountant. <a href="installation.html">Installation</a>, <a href="accounts.html">Chart of accounts</a>.</li>
+<li><strong>Connect one document from end to end</strong>: the sales invoice, with issuing, editing and cancelling. Write <a href="testing.html">tests</a> for it.</li>
+<li><strong>Connect its payments.</strong> Customer balances and aging now work, and you can compare them with your own.</li>
+<li><strong>Connect purchases</strong> and supplier payments.</li>
+<li><strong>Connect the rest</strong> one at a time: stock, payroll, expenses, assets.</li>
+<li><strong>Bring in what exists</strong>: opening balances and open invoices. <a href="existing-data.html">Bring in existing data</a>.</li>
+<li><strong>Run both side by side</strong> for a month, compare, then rely on the books.</li>
+</ol>
+<p>Each step is useful by itself and can be released by itself. As long as you compare, a missing document is only a difference in a report.</p>
+<h2 id="where-to-put-the-call">Where to put the call<a class="anchor" href="#where-to-put-the-call" aria-label="Link to this section">#</a></h2>
+<p>Put it where the thing really happens, inside the same database transaction as your own change. Then both are saved or neither is.</p>
+<div class="table"><table><thead><tr><th scope="col">Place</th><th scope="col">When it fits</th></tr></thead><tbody>
+<tr><td>An action or service class</td><td>The best choice. One place, one transaction, easy to test</td></tr>
+<tr><td>A controller</td><td>Fine in a small application, if you wrap it in <code>DB::transaction()</code></td></tr>
+<tr><td>A listener for an event of yours</td><td>When the code that issues the document should not know about accounting</td></tr>
+<tr><td>A model observer</td><td>Only when nothing else is possible, see below</td></tr>
+<tr><td>A queued job</td><td>For imports and heavy work. Recording again is safe, so retries are too</td></tr>
+</tbody></table></div>
+<h3 id="in-a-controller">In a controller<a class="anchor" href="#in-a-controller" aria-label="Link to this section">#</a></h3>
+<figure class="code"><figcaption>app/Http/Controllers/CancelInvoiceController.php</figcaption><pre><code class="php"><span class="t-k">public</span> <span class="t-k">function</span> __invoke(Invoice <span class="t-v">$invoice</span>): RedirectResponse
+{
+    DB::transaction(<span class="t-k">function</span> () <span class="t-k">use</span> (<span class="t-v">$invoice</span>): <span class="t-k">void</span> {
+        <span class="t-v">$invoice</span>-&gt;update([<span class="t-s">'status'</span> =&gt; <span class="t-s">'cancelled'</span>]);
+
+        Accounting::current()-&gt;unrecord(<span class="t-v">$invoice</span>, <span class="t-s">'invoice.issued'</span>);
+    });
+
+    <span class="t-k">return</span> back();
+}</code></pre></figure>
+<h3 id="in-a-listener">In a listener<a class="anchor" href="#in-a-listener" aria-label="Link to this section">#</a></h3>
+<p>If your application already announces what it does, one listener is enough. Without <code>ShouldQueue</code> it runs in the transaction of whoever dispatched the event:</p>
+<figure class="code"><figcaption>app/Events/InvoiceIssued.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Events;
+
+<span class="t-k">use</span> App\Models\Invoice;
+
+<span class="t-k">class</span> InvoiceIssued
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> __construct(<span class="t-k">public</span> Invoice <span class="t-v">$invoice</span>) {}
+}</code></pre></figure>
+<figure class="code"><figcaption>app/Listeners/RecordInvoice.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Listeners;
+
+<span class="t-k">use</span> App\Events\InvoiceIssued;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Facades\Accounting;
+
+<span class="t-k">class</span> RecordInvoice
+{
+    <span class="t-k">public</span> <span class="t-k">function</span> handle(InvoiceIssued <span class="t-v">$event</span>): <span class="t-k">void</span>
+    {
+        Accounting::current()-&gt;record(<span class="t-v">$event</span>-&gt;invoice, <span class="t-s">'invoice.issued'</span>);
+    }
+}</code></pre></figure>
+<h3 id="in-a-queued-job">In a queued job<a class="anchor" href="#in-a-queued-job" aria-label="Link to this section">#</a></h3>
+<p>A job has no signed-in user, so name the company instead of using <code>current()</code>. Dispatch it with <code>afterCommit()</code>, or it may run before your invoice is saved:</p>
+<figure class="code"><figcaption>app/Jobs/RecordInvoiceJob.php</figcaption><pre><code class="php"><span class="t-k">namespace</span> App\Jobs;
+
+<span class="t-k">use</span> App\Models\Invoice;
+<span class="t-k">use</span> Illuminate\Contracts\Queue\ShouldQueue;
+<span class="t-k">use</span> Illuminate\Foundation\Queue\Queueable;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Facades\Accounting;
+
+<span class="t-k">class</span> RecordInvoiceJob <span class="t-k">implements</span> ShouldQueue
+{
+    <span class="t-k">use</span> Queueable;
+
+    <span class="t-k">public</span> <span class="t-k">int</span> <span class="t-v">$tries</span> = 3;
+
+    <span class="t-k">public</span> <span class="t-k">function</span> __construct(<span class="t-k">public</span> Invoice <span class="t-v">$invoice</span>, <span class="t-k">public</span> <span class="t-k">string</span> <span class="t-v">$entity</span>) {}
+
+    <span class="t-k">public</span> <span class="t-k">function</span> handle(): <span class="t-k">void</span>
+    {
+        Accounting::<span class="t-k">for</span>(<span class="t-v">$this</span>-&gt;entity)-&gt;record(<span class="t-v">$this</span>-&gt;invoice, <span class="t-s">'invoice.issued'</span>);
+    }
+}</code></pre></figure>
+<p>The invoice is then issued for a moment without its entry, and a job that fails for good leaves it that way. Watch your failed jobs, or record it directly.</p>
+<h3 id="in-an-observer">In an observer<a class="anchor" href="#in-an-observer" aria-label="Link to this section">#</a></h3>
+<p>An observer runs on every save, also when only a note changed, and usually before the invoice lines are saved. If you must use one, check that the status really changed, and record the document only after its totals are final.</p>
+<h2 id="tell-people-when-it-is-refused">Tell people when it is refused<a class="anchor" href="#tell-people-when-it-is-refused" aria-label="Link to this section">#</a></h2>
+<p>The package refuses what would make the books wrong: a closed month, a missing exchange rate, an invoice that was already paid. Every such error extends <code>AccountingException</code>, and its message is written for people. Show it instead of an error page:</p>
+<figure class="code"><figcaption>bootstrap/app.php</figcaption><pre><code class="php"><span class="t-k">use</span> Illuminate\Http\Request;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Exceptions\AccountingException;
+
+-&gt;withExceptions(<span class="t-k">function</span> (Exceptions <span class="t-v">$exceptions</span>): <span class="t-k">void</span> {
+    <span class="t-v">$exceptions</span>-&gt;render(<span class="t-k">function</span> (AccountingException <span class="t-v">$exception</span>, Request <span class="t-v">$request</span>) {
+        <span class="t-k">return</span> <span class="t-v">$request</span>-&gt;expectsJson()
+            ? response()-&gt;json([<span class="t-s">'message'</span> =&gt; <span class="t-v">$exception</span>-&gt;getMessage()], 422)
+            : back()-&gt;withInput()-&gt;with(<span class="t-s">'error'</span>, <span class="t-v">$exception</span>-&gt;getMessage());
+    });
+})</code></pre></figure>
+<p>Messages are in English. To translate them, choose your own text by the class of the exception. <a href="errors.html">Errors</a> lists them all.</p>
+<div class="note"><p>The transaction has rolled back by then, so your invoice was not changed either. That is the reason to keep both in one transaction.</p></div>
+<h2 id="keep-transactions-short">Keep transactions short<a class="anchor" href="#keep-transactions-short" aria-label="Link to this section">#</a></h2>
+<p>Entries of one company are posted one after the other, so that numbers have no gaps and balances are always right. The first call that posts takes a lock on that company until your transaction ends. Therefore:</p>
+<ul>
+<li>Do slow work first, such as calling another service or creating a PDF, and open the transaction afterwards.</li>
+<li>In an import, use one transaction per document or per small batch, not one for the whole file.</li>
+<li>When two transactions want the same record at the same moment, one can fail with a deadlock or <code>OutdatedRecord</code>. <code>DB::transaction($callback, attempts: 3)</code> runs it again after a deadlock.</li>
+</ul>
+<h2 id="go-live">Go live<a class="anchor" href="#go-live" aria-label="Link to this section">#</a></h2>
+<p>Before the first real day:</p>
+<ul>
+<li>The accountant reviewed the chart, the tax rates and the rules.</li>
+<li><code>table_prefix</code> is final, and a <a href="existing-data.html#fix-the-names-of-your-models-first">morph map</a> is defined.</li>
+<li>The fiscal year exists, and so does the way to create <a href="periods.html">the next one</a>.</li>
+<li>Opening balances are in, and <code>opening_balances</code> is <a href="existing-data.html#check-the-result">zero or explained</a>.</li>
+<li><code>accounting:recurring</code> and <code>accounting:verify</code> are <a href="operations.html#schedule-the-commands">scheduled</a>, and somebody gets their errors.</li>
+<li><code>accounting:protect</code> has run in production.</li>
+<li>Your own policies decide who may post, pay, reopen and close.</li>
+<li>Customer balances of one full month match those of your application.</li>
+</ul>
+<nav class="pager" aria-label="Previous and next page"><a href="concepts.html"><small>Previous</small>Concepts</a><a href="your-documents.html"><small>Next</small>Record your own documents</a></nav>
+</main>
+</body>
+</html>

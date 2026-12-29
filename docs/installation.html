@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installation | Laravel Accounting Engine</title>
+<meta name="description" content="From Composer to the first posted entry. It adds its own tables and changes none of yours.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html" aria-current=page>Installation</a>
+<ul>
+<li><a href="#requirements">Requirements</a></li>
+<li><a href="#add-the-package">Add the package</a></li>
+<li><a href="#choose-the-table-prefix">Choose the table prefix</a></li>
+<li><a href="#create-the-tables-and-the-first-company">Create the tables and the first company</a></li>
+<li><a href="#post-the-first-entry">Post the first entry</a></li>
+<li><a href="#remove-it-again">Remove it again</a></li>
+</ul>
+</li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Installation</h1>
+<p class="lead">From Composer to the first posted entry. It adds its own tables and changes none of yours.</p>
+<h2 id="requirements">Requirements<a class="anchor" href="#requirements" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>PHP 8.3 or later</li>
+<li>Laravel 12 or 13</li>
+<li>MySQL, PostgreSQL or SQLite</li>
+</ul>
+<p>Its tables and yours must be in the same database connection, the default one. That is what lets your change and its entry be saved together or not at all.</p>
+<h2 id="add-the-package">Add the package<a class="anchor" href="#add-the-package" aria-label="Link to this section">#</a></h2>
+<p>It is not on Packagist yet. Copy it to <code>packages/laravel-accounting-engine</code> in your application and tell Composer where it is:</p>
+<figure class="code"><pre><code class="bash">composer config repositories.accounting path packages/laravel-accounting-engine</code></pre></figure>
+<figure class="code"><pre><code class="bash">composer require mohamedmoussasoli/laravel-accounting-engine:@dev</code></pre></figure>
+<p>If the package is in a Git repository of its own, use that instead of the copy. The address below is an example:</p>
+<figure class="code"><pre><code class="bash">composer config repositories.accounting vcs git@github.com:your-company/laravel-accounting-engine.git</code></pre></figure>
+<p>Laravel finds the service provider and the <code>Accounting</code> facade by itself.</p>
+<h2 id="choose-the-table-prefix">Choose the table prefix<a class="anchor" href="#choose-the-table-prefix" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="bash">php artisan vendor:publish --tag=accounting-config</code></pre></figure>
+<p>Open <code>config/accounting.php</code> and look at <code>table_prefix</code>. Every table starts with it, <code>acc_</code> by default. Choose it now: it cannot change after the first migration. Everything else in the file can wait, and is explained under <a href="configuration.html">Configuration</a>.</p>
+<h2 id="create-the-tables-and-the-first-company">Create the tables and the first company<a class="anchor" href="#create-the-tables-and-the-first-company" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="bash">php artisan accounting:install --entity=ACME --name="Acme Trading" --currency=EGP --fiscal-start=2027-01-01 --chart=general</code></pre></figure>
+<div class="table"><table><thead><tr><th scope="col">Option</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>--entity</code></td><td>A short code for the company</td></tr>
+<tr><td><code>--name</code></td><td>Its name</td></tr>
+<tr><td><code>--currency</code></td><td>The currency its books are kept in. It is locked after the first entry</td></tr>
+<tr><td><code>--fiscal-start</code></td><td>The first day of its fiscal year. The year gets twelve monthly periods, all open</td></tr>
+<tr><td><code>--chart</code></td><td><code>general</code>, <code>egypt</code>, or <code>none</code> to <a href="accounts.html#your-own-chart">build your own</a></td></tr>
+<tr><td><code>--skip-migrations</code></td><td>Leaves the migrations to you</td></tr>
+</tbody></table></div>
+<p>Without options the command asks for them. It is safe to run again: a company that exists is left alone.</p>
+<p>The command only creates the tables and the company, so you can do the same in a seeder or in the screen where a customer signs up. See <a href="companies.html#create-a-company">Several companies</a>.</p>
+<h2 id="post-the-first-entry">Post the first entry<a class="anchor" href="#post-the-first-entry" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Money\Money;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Facades\Accounting;
+
+<span class="t-v">$books</span> = Accounting::current();
+
+<span class="t-v">$entry</span> = <span class="t-v">$books</span>-&gt;journal()
+    -&gt;on(<span class="t-s">'2027-01-01'</span>)
+    -&gt;memo(<span class="t-s">'Capital paid in'</span>)
+    -&gt;debit(<span class="t-s">'main_bank'</span>, Money::of(<span class="t-s">'50000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;credit(<span class="t-s">'capital'</span>, Money::of(<span class="t-s">'50000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();
+
+<span class="t-v">$entry</span>-&gt;number; <span class="t-c">// "GEN-2027-000001"</span>
+<span class="t-v">$books</span>-&gt;balance(<span class="t-s">'1110'</span>)-&gt;base-&gt;amount(); <span class="t-c">// "50000.00"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Capital paid in</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>50,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">3101</span>Capital</th><td></td><td>50,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>Then ask the package to check itself:</p>
+<figure class="code"><pre><code class="bash">php artisan accounting:verify</code></pre></figure>
+<p>Next, read <a href="concepts.html">the concepts</a>, or go straight to <a href="connect.html">connecting your codebase</a>.</p>
+<h2 id="remove-it-again">Remove it again<a class="anchor" href="#remove-it-again" aria-label="Link to this section">#</a></h2>
+<p>While you are still trying it out, <code>php artisan migrate:rollback</code> drops its tables, if its migrations were the last ones you ran. Then <code>composer remove mohamedmoussasoli/laravel-accounting-engine</code> removes the code. Nothing of yours depends on it except the calls you added.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="index.html"><small>Previous</small>Overview</a><a href="concepts.html"><small>Next</small>Concepts</a></nav>
+</main>
+</body>
+</html>

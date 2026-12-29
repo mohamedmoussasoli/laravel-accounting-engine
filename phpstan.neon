@@ -1,0 +1,20 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - src
+        - config
+        - database
+        - tests/Support
+    ignoreErrors:
+        -
+            # Trigger DDL is built from our own table names, never from input.
+            message: '#unprepared\(\) expects literal-string#'
+            path: src/Ledger/LedgerTriggers.php
+        -
+            # The cast is built from wrapped column names, never from input.
+            message: '#Expression constructor expects#'
+            path: src/Linking/SourceEntries.php

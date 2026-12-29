@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approvals | Laravel Accounting Engine</title>
+<meta name="description" content="One person writes an entry, and another one posts it. For entries that people make up themselves.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html" aria-current=page>Approvals</a>
+<ul>
+<li><a href="#set-the-rules">Set the rules</a></li>
+<li><a href="#submit-approve-reject">Submit, approve, reject</a></li>
+<li><a href="#tell-people">Tell people</a></li>
+</ul>
+</li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Approvals</h1>
+<p class="lead">One person writes an entry, and another one posts it. For entries that people make up themselves.</p>
+<p>Only manual entries need approval, including recurring entries and deferrals. What a document or a payment posts was decided there, so it goes through.</p>
+<h2 id="set-the-rules">Set the rules<a class="anchor" href="#set-the-rules" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;features()-&gt;enable(<span class="t-s">'approvals'</span>);
+
+<span class="t-v">$books</span>-&gt;approvals()-&gt;requireAbove(Money::of(<span class="t-s">'1000'</span>, <span class="t-s">'EGP'</span>));
+<span class="t-v">$books</span>-&gt;approvals()-&gt;allow(<span class="t-s">'dina'</span>, upTo: Money::of(<span class="t-s">'50000'</span>, <span class="t-s">'EGP'</span>));</code></pre></figure>
+<ul>
+<li>Up to 1,000 anybody can post directly. Without this rule, every manual entry needs approval.</li>
+<li><code>requireAbove(Money, journal: 'SAL')</code> is a rule for one journal.</li>
+<li><code>allow()</code> takes the id of a user as text. Without <code>upTo</code>, there is no limit. <code>disallow()</code> takes it back.</li>
+</ul>
+<p>Amounts in other currencies are compared by their value in the base currency.</p>
+<h2 id="submit-approve-reject">Submit, approve, reject<a class="anchor" href="#submit-approve-reject" aria-label="Link to this section">#</a></h2>
+<p>Use <code>approvals()-&gt;post()</code> in the screen where people write entries. It posts what is allowed and submits the rest:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$entry</span> = <span class="t-v">$books</span>-&gt;approvals()-&gt;post(
+    <span class="t-v">$books</span>-&gt;journal()
+        -&gt;on(<span class="t-s">'2027-01-15'</span>)
+        -&gt;debit(<span class="t-s">'marketing_expense'</span>, Money::of(<span class="t-s">'5000'</span>, <span class="t-s">'EGP'</span>))
+        -&gt;credit(<span class="t-s">'accrued_expenses'</span>, Money::of(<span class="t-s">'5000'</span>, <span class="t-s">'EGP'</span>)),
+);
+
+<span class="t-v">$entry</span>-&gt;status-&gt;value; <span class="t-c">// "pending"</span></code></pre></figure>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-c">// Later, signed in as Dina</span>
+<span class="t-v">$books</span>-&gt;approvals()-&gt;pending()-&gt;count(); <span class="t-c">// 1</span>
+
+<span class="t-v">$entry</span> = <span class="t-v">$books</span>-&gt;approvals()-&gt;approve(<span class="t-v">$entry</span>);
+<span class="t-v">$entry</span>-&gt;status-&gt;value; <span class="t-c">// "posted"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5240</span>Marketing</th><td>5,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2130</span>Accrued expenses</th><td></td><td>5,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>reject($entry, 'Which campaign was this?')</code> makes it a draft again, with the reason in the audit trail. The author then deletes it with <code>ledger()-&gt;deleteDraft($entry)</code> and writes a corrected one. To hand over a draft that is saved already, use <code>submit($draft)</code>.</p>
+<p>What cannot happen:</p>
+<ul>
+<li>Nobody approves an entry they wrote or submitted, even with permission.</li>
+<li>Posting it in another way, such as <code>-&gt;post()</code> or <code>postDraft()</code>, is refused with <code>ApprovalRequired</code>.</li>
+<li>Reversing an entry that needed approval needs an approver too.</li>
+</ul>
+<h2 id="tell-people">Tell people<a class="anchor" href="#tell-people" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Approvals\Events\EntryRejected;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Approvals\Events\EntrySubmitted;
+
+Event::listen(<span class="t-k">function</span> (EntrySubmitted <span class="t-v">$event</span>) {
+    <span class="t-c">// $event-&gt;entry is waiting: notify the approvers</span>
+});
+
+Event::listen(<span class="t-k">function</span> (EntryRejected <span class="t-v">$event</span>) {
+    <span class="t-c">// $event-&gt;reason and $event-&gt;submittedBy</span>
+});</code></pre></figure>
+<p>Approvals know people by the id of the signed-in user. If yours are known in another way, write an <a href="extending.html#who-is-acting">actor resolver</a>.</p>
+<p>While entries are waiting, the feature cannot be turned off.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="recurring.html"><small>Previous</small>Recurring, deferrals, shared costs</a><a href="budgets.html"><small>Next</small>Budgets</a></nav>
+</main>
+</body>
+</html>

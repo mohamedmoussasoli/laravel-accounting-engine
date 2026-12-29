@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Currencies | Laravel Accounting Engine</title>
+<meta name="description" content="Trade in any currency, keep the books in one. Every line stores what was agreed and what it was worth that day.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html" aria-current=page>Currencies</a>
+<ul>
+<li><a href="#money">Money</a></li>
+<li><a href="#exchange-rates">Exchange rates</a></li>
+<li><a href="#an-invoice-in-dollars-from-start-to-end">An invoice in dollars, from start to end</a></li>
+<li><a href="#reports">Reports</a></li>
+</ul>
+</li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Currencies</h1>
+<p class="lead">Trade in any currency, keep the books in one. Every line stores what was agreed and what it was worth that day.</p>
+<h2 id="money">Money<a class="anchor" href="#money" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Money\Money;
+
+<span class="t-v">$price</span> = Money::of(<span class="t-s">'19.99'</span>, <span class="t-s">'USD'</span>);
+
+<span class="t-v">$price</span>-&gt;plus(Money::of(<span class="t-s">'0.01'</span>, <span class="t-s">'USD'</span>))-&gt;amount(); <span class="t-c">// "20.00"</span>
+<span class="t-v">$price</span>-&gt;isPositive(); <span class="t-c">// true</span>
+<span class="t-v">$price</span>-&gt;equals(Money::of(<span class="t-s">'19.99'</span>, <span class="t-s">'USD'</span>)); <span class="t-c">// true</span>
+(<span class="t-k">string</span>) <span class="t-v">$price</span>; <span class="t-c">// "19.99 USD"</span></code></pre></figure>
+<p>Money never becomes a float. <code>Money::of()</code> refuses floats and amounts with more decimals than the currency has, so a mistake is found where it is made. <code>Money::rounded()</code> rounds, when that is what you want. Adding two currencies is refused.</p>
+<p><code>split(3)</code> and <code>allocate(['a' =&gt; 60, 'b' =&gt; 40])</code> share an amount without losing the last piaster. In JSON it is <code>{"amount": "19.99", "currency": "USD"}</code>.</p>
+<p>All ISO 4217 currencies are known, with their number of decimals. Add your own, or change one, in <a href="configuration.html#general"><code>currencies</code></a> in the config.</p>
+<h2 id="exchange-rates">Exchange rates<a class="anchor" href="#exchange-rates" aria-label="Link to this section">#</a></h2>
+<p>Store what one unit of the first currency is worth in the second:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rates()-&gt;set(<span class="t-s">'USD'</span>, <span class="t-s">'EGP'</span>, <span class="t-s">'50.00'</span>, <span class="t-s">'2027-01-10'</span>);
+<span class="t-v">$books</span>-&gt;rates()-&gt;set(<span class="t-s">'USD'</span>, <span class="t-s">'EGP'</span>, <span class="t-s">'51.00'</span>, <span class="t-s">'2027-01-31'</span>);
+<span class="t-v">$books</span>-&gt;rates()-&gt;set(<span class="t-s">'EUR'</span>, <span class="t-s">'EGP'</span>, <span class="t-s">'54.50'</span>, <span class="t-s">'2027-01-10'</span>, shared: <span class="t-k">true</span>); <span class="t-c">// for every company</span></code></pre></figure>
+<p>When an entry needs a rate, the package looks for:</p>
+<ol>
+<li>The rate of that day, or the latest one from the seven days before it.</li>
+<li>The rate the other way round, inverted.</li>
+<li>Both through a third currency, if <code>rates.pivot</code> is set.</li>
+</ol>
+<p>It never guesses. Without a rate, the entry is refused with <code>ExchangeRateNotFound</code>. The number of days is <code>rates.max_age_days</code>. A company's own rate wins over a shared one.</p>
+<p>Rates have a type, <code>spot</code> unless you say otherwise. You can store others beside it, such as <code>closing</code> for the last day of a month or <code>average</code> for <a href="consolidation.html">consolidation</a>: <code>set(..., type: 'closing')</code>.</p>
+<p>To correct a rate, set it again. Entries that were posted keep the rate they had.</p>
+<h3 id="your-own-rate-for-one-document">Your own rate for one document<a class="anchor" href="#your-own-rate-for-one-document" aria-label="Link to this section">#</a></h3>
+<p>Use the rate the bank really gave: <code>-&gt;rate('50.40')</code> on documents, payments, transfers and in <code>toPosting()</code>. It is what one unit of the foreign currency is worth in the base currency.</p>
+<h3 id="get-rates-from-a-service">Get rates from a service<a class="anchor" href="#get-rates-from-a-service" aria-label="Link to this section">#</a></h3>
+<p>Either call <code>rates()-&gt;set()</code> from a scheduled job of yours, which is simplest, or <a href="extending.html#exchange-rates-from-your-own-source">write a provider</a>.</p>
+<h2 id="an-invoice-in-dollars-from-start-to-end">An invoice in dollars, from start to end<a class="anchor" href="#an-invoice-in-dollars-from-start-to-end" aria-label="Link to this section">#</a></h2>
+<p>The company keeps its books in pounds. It sells for 100 dollars at a rate of 50:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$invoice</span> = <span class="t-v">$books</span>-&gt;documents()
+    -&gt;invoice(<span class="t-v">$customer</span>, <span class="t-s">'USD'</span>)
+    -&gt;on(<span class="t-s">'2027-01-10'</span>)
+    -&gt;line(<span class="t-s">'Consulting'</span>, <span class="t-s">'100'</span>)
+    -&gt;issue();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The invoice, at 50</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>5,000.00<span class="foreign">100.00 USD</span></td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>5,000.00<span class="foreign">100.00 USD</span></td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h3 id="revaluation-at-the-end-of-a-month">Revaluation at the end of a month<a class="anchor" href="#revaluation-at-the-end-of-a-month" aria-label="Link to this section">#</a></h3>
+<p>At the end of January a dollar is worth 51. What the customer owes is worth more, and the balance sheet should say so:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;revaluation()-&gt;post(<span class="t-s">'2027-01-31'</span>);</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The gain that is not real yet</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>100.00<span class="foreign">0.00 USD</span></td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4302</span>Unrealized exchange gains</th><td></td><td>100.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>Taken back on the next day</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">4302</span>Unrealized exchange gains</th><td>100.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>100.00<span class="foreign">0.00 USD</span></td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>The second entry is posted together with the first. So the next period must be open too, and nothing is counted twice when the customer pays.</p>
+<ul>
+<li><code>preview('2027-01-31')</code> shows what it would do.</li>
+<li>Running it again posts only what has changed since.</li>
+<li>Only <code>monetary</code> accounts take part: cash, banks, receivables, payables and loans. An advance or a machine keeps the value of its own day.</li>
+<li>The rates come from the last day of the month. Give your own with <code>rates: ['USD' =&gt; '51.20']</code>, or use another type with <code>closing.rate_type</code>.</li>
+</ul>
+<h3 id="the-customer-pays">The customer pays<a class="anchor" href="#the-customer-pays" aria-label="Link to this section">#</a></h3>
+<p>In February a dollar is worth 52:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;rates()-&gt;set(<span class="t-s">'USD'</span>, <span class="t-s">'EGP'</span>, <span class="t-s">'52.00'</span>, <span class="t-s">'2027-02-15'</span>);
+
+<span class="t-v">$books</span>-&gt;payments()
+    -&gt;receive(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'100'</span>, <span class="t-s">'USD'</span>))
+    -&gt;on(<span class="t-s">'2027-02-15'</span>)
+    -&gt;through(<span class="t-v">$bank</span>)
+    -&gt;against(<span class="t-v">$invoice</span>)
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The payment, at 52</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1111</span>Dollar account</th><td>5,200.00<span class="foreign">100.00 USD</span></td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>5,000.00<span class="foreign">100.00 USD</span></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4301</span>Realized exchange gains</th><td></td><td>200.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>The gain of 200 pounds is now real. Nobody had to calculate it.</p>
+<h3 id="paid-in-another-currency">Paid in another currency<a class="anchor" href="#paid-in-another-currency" aria-label="Link to this section">#</a></h3>
+<p>An invoice in dollars can be paid in pounds. Say what you and the customer agreed, or leave <code>paying</code> out to use the rate of the day:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;payments()
+    -&gt;receive(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'5200'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;on(<span class="t-s">'2027-02-20'</span>)
+    -&gt;through(<span class="t-s">'main_bank'</span>)
+    -&gt;against(<span class="t-v">$invoice</span>, Money::of(<span class="t-s">'100'</span>, <span class="t-s">'USD'</span>), paying: Money::of(<span class="t-s">'5200'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Paid in pounds</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>5,200.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>5,200.00<span class="foreign">100.00 USD</span></td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h2 id="reports">Reports<a class="anchor" href="#reports" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$differences</span> = <span class="t-v">$books</span>-&gt;reports()-&gt;exchangeDifferences(<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-02-28'</span>);
+
+<span class="t-v">$differences</span>-&gt;totals()[<span class="t-s">'realized'</span>]-&gt;amount(); <span class="t-c">// "200.00"</span>
+<span class="t-v">$differences</span>-&gt;totals()[<span class="t-s">'unrealized'</span>]-&gt;amount(); <span class="t-c">// "0.00"</span></code></pre></figure>
+<p><code>$books-&gt;balance('1201')-&gt;in('USD')</code> is what customers owe in dollars. <code>generalLedger()</code>, statements and aging take a currency too, and then show only what is in it.</p>
+<p>Every company chooses its own base currency when it is created. It cannot change after the first entry.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="dimensions.html"><small>Previous</small>Dimensions</a><a href="periods.html"><small>Next</small>Fiscal years and closing</a></nav>
+</main>
+</body>
+</html>

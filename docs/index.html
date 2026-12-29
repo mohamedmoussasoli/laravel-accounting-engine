@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel Accounting Engine</title>
+<meta name="description" content="Double-entry accounting and finance for any Laravel application, in many currencies. Your application says what happened, and the package keeps the books.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html" aria-current=page>Overview</a>
+<ul>
+<li><a href="#where-to-start">Where to start</a></li>
+<li><a href="#what-it-covers">What it covers</a></li>
+<li><a href="#what-stays-in-your-application">What stays in your application</a></li>
+</ul>
+</li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Laravel Accounting Engine</h1>
+<p class="lead">Double-entry accounting and finance for any Laravel application, in many currencies. Your application says what happened, and the package keeps the books.</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Core\Money\Money;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Facades\Accounting;
+
+<span class="t-v">$books</span> = Accounting::current();
+
+<span class="t-v">$books</span>-&gt;documents()
+    -&gt;invoice(<span class="t-v">$customer</span>)
+    -&gt;on(<span class="t-s">'2027-01-10'</span>)
+    -&gt;line(<span class="t-s">'Desk'</span>, <span class="t-s">'250'</span>, quantity: <span class="t-s">'2'</span>, taxes: [<span class="t-s">'VAT'</span>])
+    -&gt;issue();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>570.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>500.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>70.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p>Throughout these pages, green paper shows the entry that the code beside it posts, with the debits first. Every one of them was made by running that code.</p>
+<h2 id="where-to-start">Where to start<a class="anchor" href="#where-to-start" aria-label="Link to this section">#</a></h2>
+<div class="paths">
+<div><h3>You have an application already</h3><ul>
+<li><a href="connect.html">Connect an existing codebase</a><small>What to prepare, in which order, and how to go live safely</small></li>
+<li><a href="your-documents.html">Record your own documents</a><small>Invoices, orders and payrolls that you keep in your own tables</small></li>
+<li><a href="existing-data.html">Bring in existing data</a><small>Opening balances, open invoices and past months</small></li>
+<li><a href="recipes.html">Recipes</a><small>Shop, inventory, factory, payroll, subscriptions</small></li>
+</ul></div>
+<div><h3>You start from zero</h3><ul>
+<li><a href="installation.html">Installation</a><small>From Composer to the first entry</small></li>
+<li><a href="concepts.html">Concepts</a><small>The ten ideas that everything else is built on</small></li>
+<li><a href="invoices.html">Invoices, bills and taxes</a><small>Let the package keep the documents too</small></li>
+<li><a href="payments.html">Payments</a><small>What was paid, for what, and what is still open</small></li>
+</ul></div>
+<div><h3>You are looking something up</h3><ul>
+<li><a href="methods.html">Every method</a><small>With its parameters</small></li>
+<li><a href="configuration.html">Configuration</a><small>Every key, command and feature</small></li>
+<li><a href="charts.html">Accounts, roles and rules</a><small>What the bundled charts and rules contain</small></li>
+<li><a href="errors.html">Errors</a><small>What each one means and what to do</small></li>
+</ul></div>
+</div>
+<h2 id="what-it-covers">What it covers<a class="anchor" href="#what-it-covers" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th scope="col">Area</th><th scope="col">What you get</th></tr></thead><tbody>
+<tr><td>Ledger</td><td><a href="accounts.html">Chart of accounts</a>, <a href="entries.html">journal entries</a>, drafts, reversals, <a href="dimensions.html">cost centers, branches and projects</a></td></tr>
+<tr><td>Currencies</td><td><a href="currencies.html">Exact money, stored rates</a>, realized and unrealized exchange differences</td></tr>
+<tr><td>Periods</td><td><a href="periods.html">Fiscal years and months</a> that open, close and reopen, and the closing of the year</td></tr>
+<tr><td>Sales and purchases</td><td><a href="invoices.html">Invoices, bills, credit notes, taxes, credit limits</a></td></tr>
+<tr><td>Money</td><td><a href="payments.html">Payments and what they settle</a>, <a href="treasury.html">cash boxes, banks, transfers, cheques, custody</a>, <a href="bank-reconciliation.html">bank reconciliation</a></td></tr>
+<tr><td>Long-lived things</td><td><a href="assets.html">Fixed assets</a> with depreciation, and <a href="loans.html">loans</a> with installments and interest</td></tr>
+<tr><td>Month end</td><td><a href="recurring.html">Recurring entries, deferrals and shared costs</a></td></tr>
+<tr><td>Control</td><td><a href="approvals.html">Approvals</a> and <a href="budgets.html">budgets</a></td></tr>
+<tr><td>Reports</td><td><a href="reports.html">Trial balance, income statement, balance sheet, cash flow</a>, aging, statements, tax return</td></tr>
+<tr><td>Groups</td><td><a href="consolidation.html">Consolidation</a> of several companies, also in different currencies</td></tr>
+</tbody></table></div>
+<p>Every company can turn most of these <a href="configuration.html#features">on or off</a>.</p>
+<h2 id="what-stays-in-your-application">What stays in your application<a class="anchor" href="#what-stays-in-your-application" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Screens.</strong> The package has no pages, routes or REST API. Your controllers call it, and its reports are objects that turn into JSON or CSV.</li>
+<li><strong>Permissions.</strong> Who may post, pay or close a month is checked in your application, with your own policies. Only <a href="approvals.html">approval of manual entries</a> is built in.</li>
+<li><strong>Stock and costing.</strong> It posts the cost of what moves, but your application works that cost out.</li>
+<li><strong>Payroll.</strong> It posts the totals. Salaries, taxes and insurance are calculated by you.</li>
+<li><strong>E-invoicing.</strong> Nothing is sent to a tax authority.</li>
+</ul>
+<div class="note warning"><p>Have an accountant review the chart of accounts, the tax rates and the posting rules before you use them for real books. The package has not reached version 1.0, so method names can still change.</p></div>
+<nav class="pager" aria-label="Previous and next page"><span></span><a href="installation.html"><small>Next</small>Installation</a></nav>
+</main>
+</body>
+</html>

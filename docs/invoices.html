@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoices, bills and taxes | Laravel Accounting Engine</title>
+<meta name="description" content="Let the package keep the documents: numbers, taxes, discounts, installments, credit notes and credit limits.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html" aria-current=page>Invoices, bills, taxes</a>
+<ul>
+<li><a href="#taxes">Taxes</a></li>
+<li><a href="#invoices">Invoices</a></li>
+<li><a href="#bills">Bills</a></li>
+<li><a href="#credit-notes-and-debit-notes">Credit notes and debit notes</a></li>
+<li><a href="#void-a-document">Void a document</a></li>
+<li><a href="#credit-limits">Credit limits</a></li>
+<li><a href="#tax-return">Tax return</a></li>
+<li><a href="#show-documents">Show documents</a></li>
+</ul>
+</li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html">Cash, banks, cheques</a></li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Invoices, bills and taxes</h1>
+<p class="lead">Let the package keep the documents: numbers, taxes, discounts, installments, credit notes and credit limits.</p>
+<p>Use this page when your application has no invoices of its own. If it has, <a href="your-documents.html">record them</a> instead.</p>
+<h2 id="taxes">Taxes<a class="anchor" href="#taxes" aria-label="Link to this section">#</a></h2>
+<p>Create each tax once, with its rate from a day on:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;taxes()-&gt;create(<span class="t-s">'VAT'</span>, [<span class="t-s">'en'</span> =&gt; <span class="t-s">'VAT'</span>, <span class="t-s">'ar'</span> =&gt; <span class="t-s">'ضريبة القيمة المضافة'</span>], <span class="t-s">'14'</span>, from: <span class="t-s">'2027-01-01'</span>);
+<span class="t-v">$books</span>-&gt;taxes()-&gt;createWithheld(<span class="t-s">'WHT'</span>, <span class="t-s">'Withholding tax'</span>, <span class="t-s">'1'</span>, from: <span class="t-s">'2027-01-01'</span>);</code></pre></figure>
+<ul>
+<li><strong>Rates change.</strong> <code>setRate('VAT', '15', from: '2027-07-01')</code> starts a new rate. Each document uses the rate of its own date, and old ones stay as they are.</li>
+<li><strong>A tax that you cannot recover.</strong> With <code>purchaseRole: null</code> it becomes part of the cost.</li>
+<li><strong>A tax on top of another.</strong> With <code>includedInBase: true</code>, the taxes after it on the line are charged on it too.</li>
+<li><strong>Withholding tax</strong> is kept back from a payment and is not on the invoice. See <a href="payments.html#withholding-tax">Payments</a>.</li>
+<li><code>setActive('VAT', false)</code> retires a tax.</li>
+</ul>
+<h2 id="invoices">Invoices<a class="anchor" href="#invoices" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$invoice</span> = <span class="t-v">$books</span>-&gt;documents()
+    -&gt;invoice(<span class="t-v">$customer</span>)
+    -&gt;on(<span class="t-s">'2027-01-10'</span>)
+    -&gt;dueOn(<span class="t-s">'2027-02-09'</span>)
+    -&gt;line(<span class="t-s">'Desk'</span>, <span class="t-s">'250'</span>, quantity: <span class="t-s">'2'</span>, taxes: [<span class="t-s">'VAT'</span>])
+    -&gt;line(<span class="t-s">'Delivery'</span>, <span class="t-s">'40'</span>, account: <span class="t-s">'other_income'</span>)
+    -&gt;issue();
+
+<span class="t-v">$invoice</span>-&gt;number; <span class="t-c">// "INV-2027-000001"</span>
+<span class="t-v">$invoice</span>-&gt;netMoney()-&gt;amount(); <span class="t-c">// "540.00"</span>
+<span class="t-v">$invoice</span>-&gt;totalMoney()-&gt;amount(); <span class="t-c">// "610.00"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td>610.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4101</span>Sales</th><td></td><td>500.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">4201</span>Other income</th><td></td><td>40.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td></td><td>70.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>invoice($customer, 'USD')</code></td><td>In another currency. Without one, the base currency</td></tr>
+<tr><td><code>line(...)</code></td><td>A description, a unit price as text, and optionally <code>quantity</code>, <code>account</code>, <code>discount</code>, <code>taxes</code>, <code>dimensions</code> and <code>context</code></td></tr>
+<tr><td><code>discount('10%')</code> or <code>discount(Money)</code></td><td>Off the whole document before taxes. The lines share it</td></tr>
+<tr><td><code>pricesIncludeTax()</code></td><td>The unit prices contain the tax already</td></tr>
+<tr><td><code>dueOn()</code></td><td>Without it, due on its own date</td></tr>
+<tr><td><code>installments(['2027-02-01' =&gt; 50, '2027-03-01' =&gt; 50])</code></td><td>Due in parts. The numbers are shares, not amounts</td></tr>
+<tr><td><code>rate('50.40')</code></td><td>Your own exchange rate</td></tr>
+<tr><td><code>reference()</code>, <code>memo()</code></td><td>Shown in statements</td></tr>
+<tr><td><code>source($order)</code></td><td>Links it to a record of yours, which can then be paid with <code>against($order)</code> too</td></tr>
+<tr><td><code>idempotencyKey()</code></td><td>Issuing again with this key returns the first one</td></tr>
+</tbody></table></div>
+<p><code>preview()</code> instead of <code>issue()</code> calculates everything and stores nothing. Use it to show a draft:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$preview</span> = <span class="t-v">$books</span>-&gt;documents()
+    -&gt;invoice(<span class="t-v">$customer</span>)
+    -&gt;on(<span class="t-s">'2027-01-10'</span>)
+    -&gt;line(<span class="t-s">'Chair'</span>, <span class="t-s">'114'</span>, quantity: <span class="t-s">'3'</span>, discount: <span class="t-s">'10%'</span>, taxes: [<span class="t-s">'VAT'</span>])
+    -&gt;pricesIncludeTax()
+    -&gt;preview();
+
+<span class="t-v">$preview</span>-&gt;net-&gt;amount(); <span class="t-c">// "270.00"</span>
+<span class="t-v">$preview</span>-&gt;tax-&gt;amount(); <span class="t-c">// "37.80"</span>
+<span class="t-v">$preview</span>-&gt;total-&gt;amount(); <span class="t-c">// "307.80"</span></code></pre></figure>
+<p>An issued document is complete and never changes. Drafts belong to your application. To correct an invoice, void it or issue a credit note.</p>
+<h2 id="bills">Bills<a class="anchor" href="#bills" aria-label="Link to this section">#</a></h2>
+<p>A bill is what a supplier sends you. Every line needs an account, because a purchase can be anything:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$bill</span> = <span class="t-v">$books</span>-&gt;documents()
+    -&gt;bill(<span class="t-v">$supplier</span>)
+    -&gt;on(<span class="t-s">'2027-01-12'</span>)
+    -&gt;dueOn(<span class="t-s">'2027-02-11'</span>)
+    -&gt;reference(<span class="t-s">'M-1204'</span>)
+    -&gt;line(<span class="t-s">'Printer paper'</span>, <span class="t-s">'80'</span>, quantity: <span class="t-s">'5'</span>, account: <span class="t-s">'general_expense'</span>, taxes: [<span class="t-s">'VAT'</span>])
+    -&gt;issue();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5250</span>General expenses</th><td>400.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">1410</span>Input VAT</th><td>56.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">2101</span>Accounts payable</th><td></td><td>456.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<p><code>reference()</code> is the supplier's own number. Entering it twice is refused with <code>DuplicateReference</code>, so the same bill is not paid twice.</p>
+<p>For goods that arrived before, use the account <code>goods_received</code>. The <a href="recipes.html#purchases-and-stock">purchase recipe</a> explains why. For a machine, use <code>fixed_assets</code> and <a href="assets.html#bought-with-a-bill">register the asset</a>.</p>
+<h2 id="credit-notes-and-debit-notes">Credit notes and debit notes<a class="anchor" href="#credit-notes-and-debit-notes" aria-label="Link to this section">#</a></h2>
+<p>Pass the invoice, and the note takes its currency and rate and lowers what is open:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$note</span> = <span class="t-v">$books</span>-&gt;documents()
+    -&gt;creditNote(<span class="t-v">$invoice</span>)
+    -&gt;on(<span class="t-s">'2027-01-20'</span>)
+    -&gt;line(<span class="t-s">'Desk returned'</span>, <span class="t-s">'250'</span>, taxes: [<span class="t-s">'VAT'</span>])
+    -&gt;issue();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">4190</span>Sales returns</th><td>250.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">2201</span>Output VAT</th><td>35.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>285.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;openItems()-&gt;of(<span class="t-v">$customer</span>)-&gt;first()-&gt;openMoney()-&gt;amount(); <span class="t-c">// "325.00"</span></code></pre></figure>
+<p>If the invoice was paid already, the note stays open and can settle the next invoice or be <a href="payments.html#refunds">refunded</a>. Pass a customer instead of an invoice for a note that belongs to no invoice.</p>
+<p><code>debitNote($bill)</code> does the same for a supplier.</p>
+<h2 id="void-a-document">Void a document<a class="anchor" href="#void-a-document" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;documents()-&gt;void(<span class="t-v">$note</span>, on: <span class="t-s">'2027-01-21'</span>);
+
+<span class="t-v">$note</span>-&gt;refresh()-&gt;isVoided(); <span class="t-c">// true</span></code></pre></figure>
+<p>This is for documents that should not have been issued. The entry is reversed and the number stays used. What was paid or credited must be undone first.</p>
+<h2 id="credit-limits">Credit limits<a class="anchor" href="#credit-limits" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;creditLimits()-&gt;set(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'1000'</span>, <span class="t-s">'EGP'</span>));
+<span class="t-v">$books</span>-&gt;creditLimits()-&gt;used(<span class="t-v">$customer</span>)-&gt;amount(); <span class="t-c">// "610.00"</span></code></pre></figure>
+<p>An invoice above the limit is refused with <code>CreditLimitExceeded</code>. <code>ignoreCreditLimit()</code> on the invoice lets it through once, and <code>set($customer, null)</code> removes the limit. The limit is checked when the package issues an invoice. Documents you record yourself add to <code>used()</code> but are never stopped, so compare the two in your own action.</p>
+<h2 id="tax-return">Tax return<a class="anchor" href="#tax-return" aria-label="Link to this section">#</a></h2>
+<figure class="code"><pre><code class="php"><span class="t-v">$return</span> = <span class="t-v">$books</span>-&gt;taxReport(<span class="t-s">'2027-01-01'</span>, <span class="t-s">'2027-01-31'</span>);
+
+<span class="t-v">$return</span>-&gt;collected()-&gt;amount(); <span class="t-c">// "70.00"</span>
+<span class="t-v">$return</span>-&gt;recovered()-&gt;amount(); <span class="t-c">// "56.00"</span>
+<span class="t-v">$return</span>-&gt;due()-&gt;amount(); <span class="t-c">// "14.00"</span></code></pre></figure>
+<p><code>rows</code> has the taxable amount and the tax for every rate, for sales and purchases apart. A voided document counts on the day it was issued, and is taken back on the day it was voided.</p>
+<p>The return counts documents of the package. For your own documents, use the balances of <code>vat_output</code> and <code>vat_input</code>.</p>
+<p>Taxes are rounded line by line. If your tax authority checks the total of the document, set <a href="configuration.html#finance"><code>finance.taxes.rounding</code></a> to <code>document</code>.</p>
+<h2 id="show-documents">Show documents<a class="anchor" href="#show-documents" aria-label="Link to this section">#</a></h2>
+<p>They are Eloquent models in <code>Finance\Models\Document</code>:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Finance\DocumentKind;
+<span class="t-k">use</span> MohamedMoussaSoli\Accounting\Finance\Models\Document;
+
+<span class="t-v">$invoices</span> = Document::query()
+    -&gt;where(<span class="t-s">'entity_id'</span>, <span class="t-v">$books</span>-&gt;entity-&gt;id)
+    -&gt;where(<span class="t-s">'kind'</span>, DocumentKind::Invoice)
+    -&gt;with([<span class="t-s">'lines'</span>, <span class="t-s">'taxes'</span>, <span class="t-s">'party'</span>])
+    -&gt;latest(<span class="t-s">'issued_on'</span>)
+    -&gt;get();
+
+<span class="t-v">$invoices</span>-&gt;first()-&gt;lines-&gt;first()-&gt;description; <span class="t-c">// "Desk"</span></code></pre></figure>
+<nav class="pager" aria-label="Previous and next page"><a href="periods.html"><small>Previous</small>Fiscal years and closing</a><a href="payments.html"><small>Next</small>Payments</a></nav>
+</main>
+</body>
+</html>

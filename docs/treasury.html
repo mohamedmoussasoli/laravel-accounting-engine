@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash, banks, cheques and custody | Laravel Accounting Engine</title>
+<meta name="description" content="Where the money is, on its way, promised by cheque, or in the hands of an employee, and what is still to come.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/pages.js" defer></script>
+<script src="assets/docs.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<nav class="side" aria-label="Documentation"><a class="brand" href="index.html">Laravel Accounting Engine</a>
+<div class="side-body"><div class="menu">
+<h2>Start</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="installation.html">Installation</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Connect your codebase</h2>
+<ul>
+<li><a href="connect.html">Connect an existing codebase</a></li>
+<li><a href="your-documents.html">Record your own documents</a></li>
+<li><a href="posting-rules.html">Posting rules</a></li>
+<li><a href="existing-data.html">Bring in existing data</a></li>
+<li><a href="companies.html">Several companies</a></li>
+<li><a href="recipes.html">Recipes</a></li>
+<li><a href="testing.html">Test your integration</a></li>
+</ul>
+<h2>Accounting</h2>
+<ul>
+<li><a href="accounts.html">Chart of accounts</a></li>
+<li><a href="entries.html">Journal entries</a></li>
+<li><a href="dimensions.html">Dimensions</a></li>
+<li><a href="currencies.html">Currencies</a></li>
+<li><a href="periods.html">Fiscal years and closing</a></li>
+</ul>
+<h2>Finance</h2>
+<ul>
+<li><a href="invoices.html">Invoices, bills, taxes</a></li>
+<li><a href="payments.html">Payments</a></li>
+<li><a href="treasury.html" aria-current=page>Cash, banks, cheques</a>
+<ul>
+<li><a href="#cash-boxes-and-bank-accounts">Cash boxes and bank accounts</a></li>
+<li><a href="#transfers">Transfers</a></li>
+<li><a href="#cheques">Cheques</a></li>
+<li><a href="#money-that-employees-hold">Money that employees hold</a></li>
+<li><a href="#the-weeks-to-come">The weeks to come</a></li>
+</ul>
+</li>
+<li><a href="bank-reconciliation.html">Bank reconciliation</a></li>
+<li><a href="assets.html">Fixed assets</a></li>
+<li><a href="loans.html">Loans</a></li>
+</ul>
+<h2>Planning and control</h2>
+<ul>
+<li><a href="recurring.html">Recurring, deferrals, shared costs</a></li>
+<li><a href="approvals.html">Approvals</a></li>
+<li><a href="budgets.html">Budgets</a></li>
+<li><a href="consolidation.html">Consolidation</a></li>
+<li><a href="reports.html">Reports</a></li>
+</ul>
+<h2>Run it</h2>
+<ul>
+<li><a href="operations.html">Run it in production</a></li>
+<li><a href="extending.html">Extend it</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="charts.html">Accounts, roles and rules</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="methods.html">Every method</a></li>
+</ul>
+</div></div>
+</nav>
+<main id="content">
+<h1>Cash, banks, cheques and custody</h1>
+<p class="lead">Where the money is, on its way, promised by cheque, or in the hands of an employee, and what is still to come.</p>
+<h2 id="cash-boxes-and-bank-accounts">Cash boxes and bank accounts<a class="anchor" href="#cash-boxes-and-bank-accounts" aria-label="Link to this section">#</a></h2>
+<p>Tell the package which accounts really hold money:</p>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;moneyAccounts()-&gt;openCash(<span class="t-s">'main_cash'</span>);
+<span class="t-v">$books</span>-&gt;moneyAccounts()-&gt;openBank(<span class="t-s">'main_bank'</span>, bank: <span class="t-s">'CIB'</span>, number: <span class="t-s">'100200300'</span>);
+
+<span class="t-v">$books</span>-&gt;moneyAccounts()-&gt;balance(<span class="t-s">'main_bank'</span>)-&gt;amount(); <span class="t-c">// "80000.00"</span></code></pre></figure>
+<p>From then on, whoever posts to it:</p>
+<ul>
+<li>A cash box can never hold less than nothing, on any day. Otherwise the entry is refused with <code>InsufficientFunds</code>.</li>
+<li>A bank account can go below zero as far as its <code>overdraft</code>. Without one, there is no limit.</li>
+<li>It holds one currency. For dollars, create an account of its own and pass the currency: <code>openBank('1111', 'USD')</code>. Here a string is a role or a code.</li>
+</ul>
+<p>Payments work without this step. Transfers, cheques, custody, reconciliation, loans and the forecast need it.</p>
+<h2 id="transfers">Transfers<a class="anchor" href="#transfers" aria-label="Link to this section">#</a></h2>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;transfers()
+    -&gt;send(Money::of(<span class="t-s">'5000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;from(<span class="t-s">'main_cash'</span>)
+    -&gt;to(<span class="t-s">'main_bank'</span>)
+    -&gt;on(<span class="t-s">'2027-01-05'</span>)
+    -&gt;post();</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>Posts</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>5,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td></td><td>5,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<div class="table"><table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>fee(Money)</code></td><td>What the bank took on top</td></tr>
+<tr><td><code>receiving(Money::of('100', 'USD'))</code></td><td>What arrived in another currency. The difference from the rate of the day is an exchange gain or loss</td></tr>
+<tr><td><code>inTransit()</code></td><td>It takes days. The money waits on <code>cash_in_transit</code> until <code>transfers()-&gt;arrive($transfer, '2027-01-08')</code></td></tr>
+</tbody></table></div>
+<p><code>transfers()-&gt;void($transfer)</code> takes one back.</p>
+<h2 id="cheques">Cheques<a class="anchor" href="#cheques" aria-label="Link to this section">#</a></h2>
+<p>In many countries a cheque is a promise for a later day. It settles the invoice when it changes hands, and becomes money when the bank pays it.</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$cheque</span> = <span class="t-v">$books</span>-&gt;cheques()
+    -&gt;receive(<span class="t-v">$customer</span>, Money::of(<span class="t-s">'3000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;number(<span class="t-s">'000451'</span>)
+    -&gt;bank(<span class="t-s">'NBE'</span>)
+    -&gt;on(<span class="t-s">'2027-01-15'</span>)
+    -&gt;due(<span class="t-s">'2027-03-01'</span>)
+    -&gt;against(<span class="t-v">$invoice</span>)
+    -&gt;post();
+
+<span class="t-v">$books</span>-&gt;cheques()-&gt;deposit(<span class="t-v">$cheque</span>, <span class="t-s">'main_bank'</span>, on: <span class="t-s">'2027-02-27'</span>);
+<span class="t-v">$books</span>-&gt;cheques()-&gt;collect(<span class="t-v">$cheque</span>, on: <span class="t-s">'2027-03-02'</span>, fee: Money::of(<span class="t-s">'20'</span>, <span class="t-s">'EGP'</span>));</code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The cheque changes hands</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1210</span>Notes receivable</th><td>3,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1201</span>Accounts receivable</th><td></td><td>3,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>The bank pays it</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td>3,000.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">5301</span>Bank charges</th><td>20.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1210</span>Notes receivable</th><td></td><td>3,000.00</td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1110</span>Main bank</th><td></td><td>20.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<h3 id="when-it-bounces">When it bounces<a class="anchor" href="#when-it-bounces" aria-label="Link to this section">#</a></h3>
+<figure class="code"><pre><code class="php"><span class="t-v">$books</span>-&gt;cheques()-&gt;bounce(<span class="t-v">$cheque</span>, on: <span class="t-s">'2027-03-04'</span>);
+
+<span class="t-v">$cheque</span>-&gt;refresh()-&gt;status-&gt;value; <span class="t-c">// "bounced"</span>
+<span class="t-v">$books</span>-&gt;openItems()-&gt;of(<span class="t-v">$customer</span>)-&gt;first()-&gt;openMoney()-&gt;amount(); <span class="t-c">// "3000.00"</span></code></pre></figure>
+<p>The customer owes the invoice again, even if the bank had paid already. <code>reopen()</code> puts a cheque back when it can be presented again, or when a step was entered by mistake.</p>
+<h3 id="every-step">Every step<a class="anchor" href="#every-step" aria-label="Link to this section">#</a></h3>
+<div class="table"><table><thead><tr><th scope="col">Incoming</th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>deposit($cheque, $bank, $on)</code></td><td>Handed to the bank for collection. Nothing is posted yet</td></tr>
+<tr><td><code>collect($cheque, $on)</code></td><td>The bank paid. Say <code>into:</code> when it was not deposited first</td></tr>
+<tr><td><code>endorse($cheque, $supplier, $on, fn ($payment) =&gt; $payment-&gt;against($bill))</code></td><td>Passed on to a supplier</td></tr>
+<tr><td><code>giveBack($cheque, $on)</code></td><td>Returned to the customer, who owes again</td></tr>
+</tbody></table></div>
+<div class="table"><table><thead><tr><th scope="col">Outgoing</th><th scope="col"></th></tr></thead><tbody>
+<tr><td><code>issue($supplier, $amount)-&gt;from('main_bank')</code></td><td>You write a cheque</td></tr>
+<tr><td><code>clear($cheque, $on)</code></td><td>Your bank paid it</td></tr>
+<tr><td><code>cancel($cheque, $on)</code></td><td>Taken back before it was paid</td></tr>
+</tbody></table></div>
+<p><code>bounce()</code> and <code>reopen()</code> are for both. <code>$books-&gt;cheques()-&gt;open(dueBy: '2027-03-31')</code> lists what still has to be paid, first due first.</p>
+<h2 id="money-that-employees-hold">Money that employees hold<a class="anchor" href="#money-that-employees-hold" aria-label="Link to this section">#</a></h2>
+<p>A custody is money an employee takes along and accounts for later, with receipts or with what is left:</p>
+<div class="posting"><div class="posting-inner">
+<figure class="code"><pre><code class="php"><span class="t-v">$custody</span> = <span class="t-v">$books</span>-&gt;custodies()
+    -&gt;give(<span class="t-v">$employee</span>, Money::of(<span class="t-s">'1000'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;from(<span class="t-s">'main_cash'</span>)
+    -&gt;on(<span class="t-s">'2027-01-20'</span>)
+    -&gt;due(<span class="t-s">'2027-01-31'</span>)
+    -&gt;post();
+
+<span class="t-v">$books</span>-&gt;custodies()
+    -&gt;settle(<span class="t-v">$custody</span>)
+    -&gt;on(<span class="t-s">'2027-01-28'</span>)
+    -&gt;spend(<span class="t-s">'freight_expense'</span>, Money::of(<span class="t-s">'700'</span>, <span class="t-s">'EGP'</span>), <span class="t-s">'Truck to Alexandria'</span>)
+    -&gt;spend(<span class="t-s">'general_expense'</span>, Money::of(<span class="t-s">'120'</span>, <span class="t-s">'EGP'</span>), <span class="t-s">'Tolls'</span>)
+    -&gt;returning(Money::of(<span class="t-s">'180'</span>, <span class="t-s">'EGP'</span>))
+    -&gt;post();
+
+<span class="t-v">$books</span>-&gt;custodies()-&gt;outstanding(<span class="t-v">$custody</span>)-&gt;amount(); <span class="t-c">// "0.00"</span></code></pre></figure>
+<div class="entries">
+<table class="entry"><caption>The employee gets the money</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">1220</span>Employee advances</th><td>1,000.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td></td><td>1,000.00</td></tr>
+</tbody></table>
+<table class="entry"><caption>And accounts for it</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit</th><th scope="col">Credit</th></tr></thead><tbody>
+<tr class="debit"><th scope="row"><span class="account-code">5230</span>Freight</th><td>700.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">5250</span>General expenses</th><td>120.00</td><td></td></tr>
+<tr class="debit"><th scope="row"><span class="account-code">1101</span>Main cash</th><td>180.00</td><td></td></tr>
+<tr class="credit"><th scope="row"><span class="account-code">1220</span>Employee advances</th><td></td><td>1,000.00</td></tr>
+</tbody></table>
+</div>
+</div></div>
+<ul>
+<li>Settle it in as many steps as you like. <code>custodies()-&gt;open($employee)</code> lists what is still missing.</li>
+<li>An employee who spent more gets it back with <code>reimburse()</code>. Without it, spending more is refused.</li>
+<li>Take the rest from the salary by spending it on <code>salaries_payable</code>.</li>
+<li><code>void($custody)</code> and <code>voidSettlement($settlement)</code> take mistakes back.</li>
+</ul>
+<p>The feature that turns this on and off is called <code>expenses</code>.</p>
+<h2 id="the-weeks-to-come">The weeks to come<a class="anchor" href="#the-weeks-to-come" aria-label="Link to this section">#</a></h2>
+<p>The books know what is due: invoices, bills, cheques, installments and recurring entries. The forecast puts them in weeks or months:</p>
+<figure class="code"><pre><code class="php"><span class="t-k">use</span> MohamedMoussaSoli\Accounting\Closing\Frequency;
+
+<span class="t-v">$forecast</span> = <span class="t-v">$books</span>-&gt;liquidity()-&gt;forecast(until: <span class="t-s">'2027-04-30'</span>, by: Frequency::Weekly, on: <span class="t-s">'2027-03-04'</span>);
+
+<span class="t-k">foreach</span> (<span class="t-v">$forecast</span>-&gt;periods <span class="t-k">as</span> <span class="t-v">$week</span>) {
+    <span class="t-v">$week</span>-&gt;from;             <span class="t-c">// the first day</span>
+    <span class="t-v">$week</span>-&gt;in();             <span class="t-c">// what should arrive</span>
+    <span class="t-v">$week</span>-&gt;out();            <span class="t-c">// what must be paid</span>
+    <span class="t-v">$week</span>-&gt;closing();        <span class="t-c">// what is left at the end</span>
+}
+
+<span class="t-v">$forecast</span>-&gt;shortage(); <span class="t-c">// null</span></code></pre></figure>
+<p><code>shortage()</code> is the first period that would end without money, or <code>null</code>. What is overdue is expected in the first period. This is what happens if everybody pays on time, so leave some room.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="payments.html"><small>Previous</small>Payments</a><a href="bank-reconciliation.html"><small>Next</small>Bank reconciliation</a></nav>
+</main>
+</body>
+</html>
